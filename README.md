@@ -80,6 +80,3 @@ GET /api/health
 ## License
 
 - MIT, see `LICENSE`
-- Commercial license required for production deployments serving more than 1000 users
-
-Contact: `kui@fourz.cn`
