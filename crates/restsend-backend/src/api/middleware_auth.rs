@@ -85,6 +85,19 @@ pub async fn user_auth(
                     })
                 })
         })
+        .or_else(|| {
+            // WebSocket cross-domain path: browsers can't set Authorization on
+            // the upgrade request, so the WASM client passes the session token
+            // via ?token=… in the URL. Falls through to the same auth_service
+            // validation below. Tokens are alphanumeric + `_` + `-` so no URL
+            // decoding is needed.
+            req.uri().query().and_then(|q| {
+                q.split('&').find_map(|pair| {
+                    let pair = pair.trim();
+                    pair.strip_prefix("token=").map(str::to_string)
+                })
+            })
+        })
         .ok_or_else(|| {
             tracing::warn!("user auth rejected: missing authorization header or token cookie");
             ApiError::Unauthorized

@@ -8,6 +8,18 @@ use restsend_sdk::{
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
+/// Serialize a Rust value into a JsValue with `HashMap`/`BTreeMap` rendered
+/// as plain JS objects (not the default JS `Map`). Required so `content.extra`
+/// — a `HashMap<String,String>` — round-trips as `{key: "value"}` that
+/// JS callers can index normally; the default config produces a `Map` that
+/// `JSON.stringify` flattens to `{}` and bracket-access can't reach.
+fn to_js_value_with_objects<T: Serialize + ?Sized>(value: &T) -> JsValue {
+    let serializer = serde_wasm_bindgen::Serializer::new().serialize_maps_as_objects(true);
+    value
+        .serialize(&serializer)
+        .unwrap_or(JsValue::UNDEFINED)
+}
+
 pub(super) struct MessageCallbackWasmWrap {
     pub(super) cb_on_sent: CallbackFunction,
     pub(super) cb_on_progress: CallbackFunction,
@@ -54,7 +66,7 @@ impl restsend_sdk::callback::MessageCallback for MessageCallbackWasmWrap {
 
     fn on_attachment_upload(&self, result: Upload) -> Option<Content> {
         if let Some(cb) = self.cb_on_attachment_upload.borrow().as_ref() {
-            let result = serde_wasm_bindgen::to_value(&result).unwrap_or(JsValue::UNDEFINED);
+            let result = to_js_value_with_objects(&result);
             match cb.call1(&JsValue::NULL, &result) {
                 Ok(r) => match serde_wasm_bindgen::from_value(r) {
                     Ok(r) => return Some(r),
@@ -290,7 +302,7 @@ impl restsend_sdk::callback::RsCallback for CallbackWasmWrap {
 
     fn on_new_message(&self, topic_id: String, message: ChatRequest) -> ChatRequestStatus {
         if let Some(cb) = self.cb_on_topic_message.borrow().as_ref() {
-            let req = serde_wasm_bindgen::to_value(&message).unwrap_or(JsValue::UNDEFINED);
+            let req = to_js_value_with_objects(&message);
             match cb.call2(&JsValue::NULL, &JsValue::from_str(&topic_id), &req) {
                 Ok(result) => {
                     if result.is_object() {
@@ -316,7 +328,7 @@ impl restsend_sdk::callback::RsCallback for CallbackWasmWrap {
     }
     fn on_topic_read(&self, topic_id: String, message: ChatRequest) {
         if let Some(cb) = self.cb_on_topic_read.borrow().as_ref() {
-            let req = serde_wasm_bindgen::to_value(&message).unwrap_or(JsValue::UNDEFINED);
+            let req = to_js_value_with_objects(&message);
             cb.call2(&JsValue::NULL, &JsValue::from_str(&topic_id), &req)
                 .err()
                 .map(|e| web_sys::console::error_1(&e));

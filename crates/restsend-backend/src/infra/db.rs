@@ -43,26 +43,23 @@ impl MigrationTrait for InitSchema {
                     .col(
                         ColumnDef::new(Users::Password)
                             .text()
-                            .not_null()
-                            .default(""),
+                            .not_null(),
                     )
                     .col(
                         ColumnDef::new(Users::DisplayName)
                             .text()
-                            .not_null()
-                            .default(""),
+                            .not_null(),
                     )
-                    .col(ColumnDef::new(Users::Avatar).text().not_null().default(""))
-                    .col(ColumnDef::new(Users::Source).text().not_null().default(""))
-                    .col(ColumnDef::new(Users::Locale).text().not_null().default(""))
-                    .col(ColumnDef::new(Users::City).text().not_null().default(""))
-                    .col(ColumnDef::new(Users::Country).text().not_null().default(""))
-                    .col(ColumnDef::new(Users::Gender).text().not_null().default(""))
+                    .col(ColumnDef::new(Users::Avatar).text().not_null())
+                    .col(ColumnDef::new(Users::Source).text().not_null())
+                    .col(ColumnDef::new(Users::Locale).text().not_null())
+                    .col(ColumnDef::new(Users::City).text().not_null())
+                    .col(ColumnDef::new(Users::Country).text().not_null())
+                    .col(ColumnDef::new(Users::Gender).text().not_null())
                     .col(
                         ColumnDef::new(Users::PublicKey)
                             .text()
-                            .not_null()
-                            .default(""),
+                            .not_null(),
                     )
                     .col(
                         ColumnDef::new(Users::IsStaff)
@@ -93,20 +90,18 @@ impl MigrationTrait for InitSchema {
                             .not_null()
                             .primary_key(),
                     )
-                    .col(ColumnDef::new(Topics::Name).text().not_null().default(""))
-                    .col(ColumnDef::new(Topics::Icon).text().not_null().default(""))
-                    .col(ColumnDef::new(Topics::Kind).text().not_null().default(""))
+                    .col(ColumnDef::new(Topics::Name).text().not_null())
+                    .col(ColumnDef::new(Topics::Icon).text().not_null())
+                    .col(ColumnDef::new(Topics::Kind).text().not_null())
                     .col(
                         ColumnDef::new(Topics::OwnerId)
                             .text()
-                            .not_null()
-                            .default(""),
+                            .not_null(),
                     )
                     .col(
                         ColumnDef::new(Topics::AttendeeId)
                             .text()
-                            .not_null()
-                            .default(""),
+                            .not_null(),
                     )
                     .col(
                         ColumnDef::new(Topics::Members)
@@ -126,7 +121,7 @@ impl MigrationTrait for InitSchema {
                             .not_null()
                             .default(false),
                     )
-                    .col(ColumnDef::new(Topics::Source).text().not_null().default(""))
+                    .col(ColumnDef::new(Topics::Source).text().not_null())
                     .col(
                         ColumnDef::new(Topics::Private)
                             .boolean()
@@ -142,32 +137,27 @@ impl MigrationTrait for InitSchema {
                     .col(
                         ColumnDef::new(Topics::AdminsJson)
                             .text()
-                            .not_null()
-                            .default("[]"),
+                            .not_null(),
                     )
                     .col(
                         ColumnDef::new(Topics::WebhooksJson)
                             .text()
-                            .not_null()
-                            .default("[]"),
+                            .not_null(),
                     )
                     .col(
                         ColumnDef::new(Topics::NoticeJson)
                             .text()
-                            .not_null()
-                            .default("{}"),
+                            .not_null(),
                     )
                     .col(
                         ColumnDef::new(Topics::ExtraJson)
                             .text()
-                            .not_null()
-                            .default("{}"),
+                            .not_null(),
                     )
                     .col(
                         ColumnDef::new(Topics::SilentWhiteListJson)
                             .text()
-                            .not_null()
-                            .default("[]"),
+                            .not_null(),
                     )
                     .col(
                         ColumnDef::new(Topics::Silent)
@@ -202,7 +192,7 @@ impl MigrationTrait for InitSchema {
                             .string_len(191)
                             .not_null(),
                     )
-                    .col(ColumnDef::new(Conversations::UpdatedAt).text().not_null())
+                    .col(ColumnDef::new(Conversations::UpdatedAt).string_len(64).not_null())
                     .col(
                         ColumnDef::new(Conversations::Sticky)
                             .boolean()
@@ -250,8 +240,7 @@ impl MigrationTrait for InitSchema {
                     .col(
                         ColumnDef::new(Conversations::Attendee)
                             .text()
-                            .not_null()
-                            .default(""),
+                            .not_null(),
                     )
                     .col(
                         ColumnDef::new(Conversations::Members)
@@ -262,44 +251,37 @@ impl MigrationTrait for InitSchema {
                     .col(
                         ColumnDef::new(Conversations::Name)
                             .text()
-                            .not_null()
-                            .default(""),
+                            .not_null(),
                     )
                     .col(
                         ColumnDef::new(Conversations::Icon)
                             .text()
-                            .not_null()
-                            .default(""),
+                            .not_null(),
                     )
                     .col(
                         ColumnDef::new(Conversations::Kind)
                             .text()
-                            .not_null()
-                            .default(""),
+                            .not_null(),
                     )
                     .col(
                         ColumnDef::new(Conversations::Source)
                             .text()
-                            .not_null()
-                            .default(""),
+                            .not_null(),
                     )
                     .col(
                         ColumnDef::new(Conversations::LastSenderId)
                             .text()
-                            .not_null()
-                            .default(""),
+                            .not_null(),
                     )
                     .col(
                         ColumnDef::new(Conversations::LastMessageJson)
                             .text()
-                            .not_null()
-                            .default("{}"),
+                            .not_null(),
                     )
                     .col(
                         ColumnDef::new(Conversations::LastMessageAt)
                             .text()
-                            .not_null()
-                            .default(""),
+                            .not_null(),
                     )
                     .col(
                         ColumnDef::new(Conversations::LastMessageSeq)
@@ -334,18 +316,16 @@ impl MigrationTrait for InitSchema {
                     .col(
                         ColumnDef::new(TopicMembers::Name)
                             .text()
-                            .not_null()
-                            .default(""),
+                            .not_null(),
                     )
                     .col(
                         ColumnDef::new(TopicMembers::Source)
                             .text()
-                            .not_null()
-                            .default(""),
+                            .not_null(),
                     )
                     .col(
                         ColumnDef::new(TopicMembers::Role)
-                            .text()
+                            .string()
                             .not_null()
                             .default("member"),
                     )
@@ -355,8 +335,7 @@ impl MigrationTrait for InitSchema {
                     .col(
                         ColumnDef::new(TopicMembers::ExtraJson)
                             .text()
-                            .not_null()
-                            .default("{}"),
+                            .not_null(),
                     )
                     .primary_key(
                         Index::create()
@@ -389,8 +368,7 @@ impl MigrationTrait for InitSchema {
                     .col(
                         ColumnDef::new(ChatLogs::DeletedByJson)
                             .text()
-                            .not_null()
-                            .default("[]"),
+                            .not_null(),
                     )
                     .col(
                         ColumnDef::new(ChatLogs::Read)
@@ -407,8 +385,7 @@ impl MigrationTrait for InitSchema {
                     .col(
                         ColumnDef::new(ChatLogs::Source)
                             .text()
-                            .not_null()
-                            .default(""),
+                            .not_null(),
                     )
                     .col(ColumnDef::new(ChatLogs::CreatedAt).text().not_null())
                     .to_owned(),
@@ -451,14 +428,12 @@ impl MigrationTrait for InitSchema {
                     .col(
                         ColumnDef::new(Relations::Remark)
                             .text()
-                            .not_null()
-                            .default(""),
+                            .not_null(),
                     )
                     .col(
                         ColumnDef::new(Relations::Source)
                             .text()
-                            .not_null()
-                            .default(""),
+                            .not_null(),
                     )
                     .col(ColumnDef::new(Relations::UpdatedAt).text().not_null())
                     .primary_key(
@@ -490,26 +465,23 @@ impl MigrationTrait for InitSchema {
                     .col(
                         ColumnDef::new(TopicKnocks::Message)
                             .text()
-                            .not_null()
-                            .default(""),
+                            .not_null(),
                     )
                     .col(
                         ColumnDef::new(TopicKnocks::Source)
                             .text()
-                            .not_null()
-                            .default(""),
+                            .not_null(),
                     )
                     .col(
                         ColumnDef::new(TopicKnocks::Status)
-                            .text()
+                            .string()
                             .not_null()
                             .default("pending"),
                     )
                     .col(
                         ColumnDef::new(TopicKnocks::AdminId)
                             .text()
-                            .not_null()
-                            .default(""),
+                            .not_null(),
                     )
                     .primary_key(
                         Index::create()
@@ -596,14 +568,12 @@ impl MigrationTrait for InitSchema {
                     .col(
                         ColumnDef::new(Attachments::FileName)
                             .text()
-                            .not_null()
-                            .default(""),
+                            .not_null(),
                     )
                     .col(
                         ColumnDef::new(Attachments::StorePath)
                             .text()
-                            .not_null()
-                            .default(""),
+                            .not_null(),
                     )
                     .col(
                         ColumnDef::new(Attachments::OwnerId)
@@ -626,8 +596,7 @@ impl MigrationTrait for InitSchema {
                     .col(
                         ColumnDef::new(Attachments::Ext)
                             .text()
-                            .not_null()
-                            .default(""),
+                            .not_null(),
                     )
                     .col(
                         ColumnDef::new(Attachments::Private)
@@ -644,14 +613,12 @@ impl MigrationTrait for InitSchema {
                     .col(
                         ColumnDef::new(Attachments::Tags)
                             .text()
-                            .not_null()
-                            .default(""),
+                            .not_null(),
                     )
                     .col(
                         ColumnDef::new(Attachments::Remark)
                             .text()
-                            .not_null()
-                            .default(""),
+                            .not_null(),
                     )
                     .col(ColumnDef::new(Attachments::CreatedAt).text().not_null())
                     .to_owned(),
@@ -666,8 +633,7 @@ impl MigrationTrait for InitSchema {
                         .add_column(
                             ColumnDef::new(Users::Password)
                                 .text()
-                                .not_null()
-                                .default(""),
+                                .not_null(),
                         )
                         .to_owned(),
                 )
