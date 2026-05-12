@@ -1521,7 +1521,27 @@ async fn fanout_topic_message(
     resp: &OpenApiSendMessageResponse,
     message: &OpenApiChatMessageForm,
 ) {
-    let payload = serde_json::to_string(resp).unwrap_or_default();
+    // WS-push wire envelope must match the shape the SDK's connection loop
+    // dispatches on (`ChatRequest` with `type: "chat"`). Previously we
+    // pushed the raw `OpenApiSendMessageResponse` JSON which has no `type`
+    // field — the SDK ran `ChatRequestType::from("")` → `Unknown("")`,
+    // fell through every match arm, and dropped the message on the floor.
+    // Cosmetically the WS looked alive, but agent replies (sent via this
+    // admin /open/topic/send path) only ever showed up on a full
+    // syncChatLogs replay, never via live push. We serialize as JSON
+    // directly (rather than pulling the ChatRequest struct in from the
+    // sdk crate) since the only thing the wire needs is camelCase keys
+    // matching the sdk's serde derivation.
+    let envelope = serde_json::json!({
+        "type": "chat",
+        "chatId": resp.chat_id,
+        "topicId": topic_id,
+        "seq": resp.seq,
+        "attendee": resp.sender_id,
+        "content": message.content,
+        "createdAt": message.created_at.clone().unwrap_or_else(now),
+    });
+    let payload = serde_json::to_string(&envelope).unwrap_or_default();
     let _ = state
         .conversation_service
         .create_or_update(crate::Conversation {
