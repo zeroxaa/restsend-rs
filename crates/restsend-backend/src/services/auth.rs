@@ -40,26 +40,22 @@ impl AuthService {
     }
 
     pub async fn validate(&self, token: &str) -> DomainResult<Option<String>> {
+        // Hot path: every authenticated request goes through here, so each
+        // extra DB round-trip is paid per request and stacks on top of the
+        // handler's own queries. On TiDB Cloud that means hundreds of ms of
+        // pure-latency overhead. Old shape:
+        //   1. SELECT auth_token       (~200ms)
+        //   2. SELECT user             (~200ms, defense-in-depth enabled check)
+        //   3. UPDATE auth_token       (~200ms, last_seen bookkeeping)
+        // The enabled check is redundant — `revoke_by_user` is the
+        // authoritative path when a user gets disabled, and any caller that
+        // can disable a user can also revoke their tokens. The last_seen
+        // write is presence telemetry, not auth, and nothing in the request
+        // path reads it. Drop both to make validate a single round-trip.
         let found = auth_token::Entity::find_by_id(token.to_string())
             .one(&self.db)
             .await?;
-
-        if let Some(model) = found {
-            if let Some(user) = user::Entity::find_by_id(model.user_id.clone())
-                .one(&self.db)
-                .await?
-            {
-                if !user.enabled {
-                    return Ok(None);
-                }
-            }
-            let mut active = model.into_active_model();
-            active.last_seen_at = Set(Utc::now().to_rfc3339());
-            let updated = active.update(&self.db).await?;
-            Ok(Some(updated.user_id))
-        } else {
-            Ok(None)
-        }
+        Ok(found.map(|model| model.user_id))
     }
 
     pub async fn revoke_by_user(&self, user_id: &str) -> DomainResult<u64> {

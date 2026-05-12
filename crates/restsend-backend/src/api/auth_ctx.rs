@@ -112,3 +112,65 @@ fn super_token_set() -> std::collections::HashSet<String> {
         .map(str::to_string)
         .collect()
 }
+
+/// Stripped-down auth context for read-mostly hot paths (chat sync, topic
+/// info) that never gate on `is_staff`. Skips the `user::find_by_id` DB
+/// round-trip that the full `AuthCtx` runs on every request — that fetch
+/// adds a TiDB RTT to every authenticated request, which on TiDB Cloud is
+/// ~200-400ms of pure latency for endpoints that don't need the result.
+///
+/// Use `AuthCtx` instead when the handler must check `is_staff` or
+/// `ensure_topic_admin`. `is_super_openapi` is still resolved here because
+/// it's a cheap header check — no DB call.
+#[derive(Clone, Debug)]
+pub struct AuthCtxFast {
+    pub user_id: String,
+    pub token: String,
+    pub is_super_openapi: bool,
+}
+
+impl AuthCtxFast {
+    pub fn user_id(&self) -> &str {
+        &self.user_id
+    }
+}
+
+#[axum::async_trait]
+impl<S> FromRequestParts<S> for AuthCtxFast
+where
+    S: Send + Sync,
+    AppState: FromRef<S>,
+{
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
+        let state = AppState::from_ref(state);
+
+        let user_id = parts
+            .extensions
+            .get::<AuthUserId>()
+            .map(|v| v.0.clone())
+            .unwrap_or_else(|| "api-user".to_string());
+        let token = parts
+            .extensions
+            .get::<AuthToken>()
+            .map(|v| v.0.clone())
+            .unwrap_or_default();
+
+        let super_tokens = super_token_set();
+        let is_super_openapi = parts.extensions.get::<AuthToken>().is_some_and(|token| {
+            super_tokens.contains(&token.0)
+                || state
+                    .config
+                    .openapi_token
+                    .as_ref()
+                    .is_some_and(|v| v == &token.0)
+        });
+
+        Ok(AuthCtxFast {
+            user_id,
+            token,
+            is_super_openapi,
+        })
+    }
+}
