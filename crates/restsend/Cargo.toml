@@ -91,30 +91,30 @@ tokio = { version = "1.42.0", features = ["full"] }
 
 [target.'cfg(all(not(target_arch = "wasm32"), not(any(target_os = "ios", target_os = "macos"))))'.dependencies]
 tokio-websockets = { version = "0.10.1", features = [
-    "native-tls",
     "client",
-    "openssl",
+    "rustls-webpki-roots",
+    "ring",
     "rand",
 ] }
 reqwest = { version = "0.12.9", default-features = false, features = [
     "json",
     "multipart",
     "stream",
-    "native-tls",
+    "rustls-tls-webpki-roots",
 ] }
 
 [target.'cfg(any(target_os = "ios", target_os = "macos"))'.dependencies]
 tokio-websockets = { version = "0.10.1", features = [
-    "native-tls",
     "client",
-    "openssl",
+    "rustls-webpki-roots",
+    "ring",
     "rand",
 ] }
 reqwest = { version = "0.12.9", default-features = false, features = [
     "json",
     "multipart",
     "stream",
-    "native-tls",
+    "rustls-tls-webpki-roots",
 ] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
