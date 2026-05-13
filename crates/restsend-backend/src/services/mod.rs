@@ -9,7 +9,7 @@ mod user;
 
 pub use auth::AuthService;
 pub use auth_policy::parse_bearer_token;
-pub use chat::ChatService;
+pub use chat::{ChatService, SendOptions};
 pub use conversation::ConversationService;
 pub use error::{DomainError, DomainResult};
 pub use relation::RelationService;

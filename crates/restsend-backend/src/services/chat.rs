@@ -17,6 +17,17 @@ pub struct ChatService {
     db: DatabaseConnection,
 }
 
+/// Caller-context options for `send_to_topic_with`.
+#[derive(Clone, Debug, Default)]
+pub struct SendOptions {
+    /// When true, mutating operations (`update.extra`, future `recall`)
+    /// skip the per-message sender-ownership check. Used by the OpenAPI
+    /// super-token path so the relay can update a user's chat row from
+    /// agent:system on its behalf (e.g., to flip a chip's status field
+    /// when its underlying prompt terminalizes).
+    pub is_admin: bool,
+}
+
 impl ChatService {
     pub fn new(db: DatabaseConnection) -> Self {
         Self { db }
@@ -28,6 +39,21 @@ impl ChatService {
         sender_id: &str,
         form: &OpenApiChatMessageForm,
     ) -> DomainResult<OpenApiSendMessageResponse> {
+        self.send_to_topic_with(topic_id, sender_id, form, SendOptions::default()).await
+    }
+
+    /// Same as `send_to_topic` but with explicit caller-context options.
+    /// `is_admin` skips the per-message sender-ownership check on
+    /// `update.extra` / `recall` so the OpenAPI super-token caller can
+    /// mutate any user's chat row (used for status-chip updates from the
+    /// relay's lifecycle webhook).
+    pub async fn send_to_topic_with(
+        &self,
+        topic_id: &str,
+        sender_id: &str,
+        form: &OpenApiChatMessageForm,
+        options: SendOptions,
+    ) -> DomainResult<OpenApiSendMessageResponse> {
         let st = std::time::Instant::now();
         if topic_id.trim().is_empty() {
             return Err(DomainError::Validation("topic id is required".to_string()));
@@ -38,7 +64,9 @@ impl ChatService {
             .map(|content| content.content_type.as_str())
         {
             Some("recall") => self.recall_in_topic(topic_id, sender_id, form).await,
-            Some("update.extra") => self.update_extra_in_topic(topic_id, sender_id, form).await,
+            Some("update.extra") => {
+                self.update_extra_in_topic(topic_id, sender_id, form, &options).await
+            }
             _ => {
                 self.send_internal(Some(topic_id.to_string()), sender_id, None, form)
                     .await
@@ -102,6 +130,7 @@ impl ChatService {
         topic_id: &str,
         sender_id: &str,
         form: &OpenApiChatMessageForm,
+        options: &SendOptions,
     ) -> DomainResult<OpenApiSendMessageResponse> {
         let content = form.content.as_ref().ok_or_else(|| {
             DomainError::Validation("update extra content is required".to_string())
@@ -113,10 +142,18 @@ impl ChatService {
             ));
         }
 
-        let target = chat_log::Entity::find()
+        // User-context callers can only mutate their own messages. Admin
+        // (super-token) callers can mutate any row in the topic — that's
+        // what lets the relay flip a user's task-chip status from
+        // agent:system on the user's behalf, without needing the user's
+        // own session token.
+        let mut query = chat_log::Entity::find()
             .filter(chat_log::Column::TopicId.eq(topic_id.to_string()))
-            .filter(chat_log::Column::Id.eq(target_chat_id.to_string()))
-            .filter(chat_log::Column::SenderId.eq(sender_id.to_string()))
+            .filter(chat_log::Column::Id.eq(target_chat_id.to_string()));
+        if !options.is_admin {
+            query = query.filter(chat_log::Column::SenderId.eq(sender_id.to_string()));
+        }
+        let target = query
             .one(&self.db)
             .await?
             .ok_or_else(|| DomainError::Validation("update extra target not found".to_string()))?;
@@ -127,8 +164,21 @@ impl ChatService {
             ));
         }
 
+        // Merge, don't replace. The supplied extra is a *patch* — keys
+        // present in the patch overwrite, keys absent are preserved.
+        // Replacing (the old behavior) would forget every other extra
+        // field the original sender attached (client_token, attachment
+        // refs, references_json, etc.), which is almost never what an
+        // updater wants. The original API contract — "give me the full
+        // new extra map" — was an artifact of how the implementation
+        // happened to assign, not a deliberate design choice.
         let mut updated_content: crate::Content = crate::entity::decode_json(&target.content_json);
-        updated_content.extra = content.extra.clone();
+        if let Some(patch) = content.extra.as_ref() {
+            let merged = updated_content.extra.get_or_insert_with(Default::default);
+            for (k, v) in patch.iter() {
+                merged.insert(k.clone(), v.clone());
+            }
+        }
 
         let mut target_active = target.into_active_model();
         target_active.content_json = sea_orm::ActiveValue::Set(

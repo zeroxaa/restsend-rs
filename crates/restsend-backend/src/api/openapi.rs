@@ -559,7 +559,7 @@ pub async fn topic_import_message(
 
 pub async fn topic_send_message(
     State(state): State<AppState>,
-    _auth: AuthCtx,
+    auth: AuthCtx,
     Path(topic_id): Path<String>,
     Json(form): Json<OpenApiSendTopicMessageForm>,
 ) -> ApiResult<Json<OpenApiSendMessageResponse>> {
@@ -575,7 +575,12 @@ pub async fn topic_send_message(
 
     let resp = state
         .chat_service
-        .send_to_topic(&topic_id, &sender_id, &form.message)
+        .send_to_topic_with(
+            &topic_id,
+            &sender_id,
+            &form.message,
+            crate::services::SendOptions { is_admin: auth.is_super_openapi },
+        )
         .await
         .map_err(map_domain_error)?;
 
@@ -593,7 +598,7 @@ pub async fn topic_send_message(
 
 pub async fn topic_send_message_with_format(
     State(state): State<AppState>,
-    _auth: AuthCtx,
+    auth: AuthCtx,
     Path((topic_id, format)): Path<(String, String)>,
     Json(form): Json<OpenApiSendTopicMessageWithFormatForm>,
 ) -> ApiResult<Json<serde_json::Value>> {
@@ -607,7 +612,12 @@ pub async fn topic_send_message_with_format(
 
     let resp = state
         .chat_service
-        .send_to_topic(&topic_id, &form.sender_id, &message)
+        .send_to_topic_with(
+            &topic_id,
+            &form.sender_id,
+            &message,
+            crate::services::SendOptions { is_admin: auth.is_super_openapi },
+        )
         .await
         .map_err(map_domain_error)?;
 
