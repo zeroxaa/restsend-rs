@@ -139,7 +139,7 @@ impl Default for ClientOption {
             max_conversation_limit: AtomicUsize::new(1000),
             max_logs_limit: AtomicUsize::new(100),
             max_sync_logs_max_count: AtomicUsize::new(200),
-            max_connect_interval_secs: AtomicUsize::new(5),
+            max_connect_interval_secs: AtomicUsize::new(60),
             max_attachment_concurrent: AtomicUsize::new(12),
             max_incoming_log_cache_count: AtomicUsize::new(300),
             max_sync_logs_limit: AtomicUsize::new(500),

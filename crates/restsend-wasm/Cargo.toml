@@ -18,7 +18,7 @@ auth = []
 conversation = []
 topic = []
 message = []
-livechat = ["conversation", "message", "restsend-sdk/web"]
+livechat = ["auth", "conversation", "message", "restsend-sdk/web"]
 indexeddb = [
     "auth",
     "conversation",

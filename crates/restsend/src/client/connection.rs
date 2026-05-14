@@ -136,19 +136,34 @@ impl ConnectState {
     }
     pub async fn wait_for_next_connect(&self) {
         let broken_count = self.broken_count.load(Ordering::Relaxed);
-        if broken_count <= 0 {
+        if broken_count == 0 {
             return;
         }
 
-        let remain_secs = broken_count.min(
-            self.option
-                .max_connect_interval_secs
-                .load(Ordering::Relaxed) as u64,
-        );
+        // Exponential backoff: 1, 2, 4, 8, 16, 32, ... capped at
+        // `max_connect_interval_secs`. Prior behavior was linear
+        // (`min(broken_count, max)`) with a 5s default cap, which produced
+        // a steady ~5s reconnect cadence even under sustained failure —
+        // a thundering herd against the WS endpoint when one server-side
+        // hiccup caused multiple clients to drop simultaneously.
+        let max_secs = self
+            .option
+            .max_connect_interval_secs
+            .load(Ordering::Relaxed) as u64;
+        let shift = (broken_count.saturating_sub(1)).min(20) as u32;
+        let base_secs = 1u64.checked_shl(shift).unwrap_or(u64::MAX);
+        let capped = base_secs.min(max_secs.max(1));
+        // ±25% jitter to break lock-step thundering-herd across clients
+        // sharing a deterministic retry timer.
+        let now_ns = crate::utils::now_millis() as u64;
+        let jitter_pct = ((now_ns % 51) as i64) - 25; // -25..+25
+        let jitter = ((capped as i64) * jitter_pct) / 100;
+        let final_secs = ((capped as i64) + jitter).max(1) as u64;
+
         let mut rx = self.state_tx.subscribe();
 
         select! {
-            _ = sleep(Duration::from_secs(remain_secs)) => {
+            _ = sleep(Duration::from_secs(final_secs)) => {
             },
             _ = rx.recv() => {
                 self.broken_count.store(0, Ordering::Relaxed);
