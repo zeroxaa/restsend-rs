@@ -67,6 +67,25 @@ pub(crate) fn build_conversation_removed_payload(owner_id: &str, topic_id: &str)
     .unwrap_or_default()
 }
 
+pub(crate) fn is_update_extra_form(form: &OpenApiChatMessageForm) -> bool {
+    matches!(
+        form.content
+            .as_ref()
+            .map(|content| content.content_type.as_str()),
+        Some("update.extra")
+    )
+}
+
+fn materialize_visible_item(mut item: crate::ChatLog, user_id: &str) -> Option<crate::ChatLog> {
+    if item.content.content_type == "update.extra" {
+        return None;
+    }
+    if item.deleted_by.iter().any(|v| v == user_id) {
+        item.content = Content::default();
+    }
+    Some(item)
+}
+
 pub async fn chat_create_with_user(
     State(state): State<AppState>,
     auth: AuthCtx,
@@ -283,12 +302,7 @@ pub async fn chat_sync(
         .items
         .into_iter()
         .filter(|item| item.seq > start_seq)
-        .map(|mut item| {
-            if item.deleted_by.iter().any(|v| v == auth.user_id()) {
-                item.content = Content::default();
-            }
-            item
-        })
+        .filter_map(|item| materialize_visible_item(item, auth.user_id()))
         .collect();
     let result = crate::ChatLogSyncResult { items, ..r };
     tracing::info!(
@@ -326,12 +340,7 @@ pub async fn chat_batch_sync(
                         .items
                         .into_iter()
                         .filter(|item| item.seq > start_seq)
-                        .map(|mut item| {
-                            if item.deleted_by.iter().any(|v| v == auth.user_id()) {
-                                item.content = Content::default();
-                            }
-                            item
-                        })
+                        .filter_map(|item| materialize_visible_item(item, auth.user_id()))
                         .collect(),
                     ..r
                 });
@@ -356,9 +365,12 @@ pub async fn chat_send(
     if form.r#type != "chat" {
         return Err(ApiError::bad_request("type must be chat"));
     }
-    let (effective_form, _topic_id, resp) =
+    let (effective_form, _topic_id, resp, updated_log) =
         send_chat_message(&state, auth.user_id(), form).await?;
-    let event_payload = build_chat_event(&effective_form, auth.user_id(), &resp);
+    let event_payload = updated_log
+        .as_ref()
+        .map(build_chat_update_event)
+        .unwrap_or_else(|| build_chat_event(&effective_form, auth.user_id(), &resp));
     crate::api::push::broadcast_to_user(&state, auth.user_id(), &event_payload).await;
     if let Ok(members) = state.topic_service.list_members(&resp.topic_id).await {
         for member in members {
@@ -377,9 +389,12 @@ pub async fn chat_send_to_topic(
     Json(mut form): Json<OpenApiChatMessageForm>,
 ) -> ApiResult<Json<OpenApiSendMessageResponse>> {
     form.topic_id = topic_id.clone();
-    let (effective_form, _topic_id, resp) =
+    let (effective_form, _topic_id, resp, updated_log) =
         send_chat_message(&state, auth.user_id(), form).await?;
-    let event_payload = build_chat_event(&effective_form, auth.user_id(), &resp);
+    let event_payload = updated_log
+        .as_ref()
+        .map(build_chat_update_event)
+        .unwrap_or_else(|| build_chat_event(&effective_form, auth.user_id(), &resp));
     crate::api::push::broadcast_to_user(&state, auth.user_id(), &event_payload).await;
     if let Ok(members) = state.topic_service.list_members(&resp.topic_id).await {
         for member in members {
@@ -391,7 +406,11 @@ pub async fn chat_send_to_topic(
     Ok(Json(resp))
 }
 
-fn build_chat_event(form: &OpenApiChatMessageForm, user_id: &str, resp: &OpenApiSendMessageResponse) -> String {
+fn build_chat_event(
+    form: &OpenApiChatMessageForm,
+    user_id: &str,
+    resp: &OpenApiSendMessageResponse,
+) -> String {
     let created_at = form.created_at.clone().unwrap_or_default();
     serde_json::to_string(&serde_json::json!({
         "type": "chat",
@@ -411,6 +430,19 @@ fn build_chat_event(form: &OpenApiChatMessageForm, user_id: &str, resp: &OpenApi
                 })
             }
         })
+    }))
+    .unwrap_or_default()
+}
+
+fn build_chat_update_event(log: &crate::ChatLog) -> String {
+    serde_json::to_string(&serde_json::json!({
+        "type": "chat.update",
+        "topicId": log.topic_id,
+        "seq": log.seq,
+        "chatId": log.id,
+        "attendee": log.sender_id,
+        "createdAt": log.created_at,
+        "content": log.content,
     }))
     .unwrap_or_default()
 }
@@ -498,7 +530,10 @@ async fn update_topic_conversations(
     });
 
     let is_unreadable = content.as_ref().map_or(false, |c| {
-        c.unreadable || c.content_type == "recall" || c.content_type == "conversation.update" || c.content_type == "conversation.removed"
+        c.unreadable
+            || c.content_type == "recall"
+            || c.content_type == "conversation.update"
+            || c.content_type == "conversation.removed"
     });
 
     if let Ok(members) = state.topic_service.list_members(topic_id).await {
@@ -524,6 +559,38 @@ async fn update_topic_conversations(
                         updated_at: Utc::now().to_rfc3339(),
                         ..crate::Conversation::default()
                     })
+                    .await;
+            }
+        }
+    }
+}
+
+pub(crate) async fn update_topic_conversations_for_message_update(
+    state: &AppState,
+    topic_id: &str,
+    updated_log: &crate::ChatLog,
+) {
+    let Ok(members) = state.topic_service.list_members(topic_id).await else {
+        return;
+    };
+
+    for user_id in members {
+        let Ok(mut conversation) = state
+            .conversation_service
+            .get_conversation(&user_id, topic_id)
+            .await
+        else {
+            continue;
+        };
+
+        if conversation.last_message_seq == Some(updated_log.seq) {
+            if let Some(last_message) = conversation.last_message.as_mut() {
+                *last_message = updated_log.content.clone();
+                conversation.last_sender_id = updated_log.sender_id.clone();
+                conversation.updated_at = Utc::now().to_rfc3339();
+                let _ = state
+                    .conversation_service
+                    .create_or_update(conversation)
                     .await;
             }
         }
@@ -559,7 +626,15 @@ pub(crate) async fn send_chat_message(
     state: &AppState,
     user_id: &str,
     form: OpenApiChatMessageForm,
-) -> Result<(OpenApiChatMessageForm, String, OpenApiSendMessageResponse), ApiError> {
+) -> Result<
+    (
+        OpenApiChatMessageForm,
+        String,
+        OpenApiSendMessageResponse,
+        Option<crate::ChatLog>,
+    ),
+    ApiError,
+> {
     let (topic_id, mut effective_form) = if !form.topic_id.is_empty() {
         (form.topic_id.clone(), form)
     } else if !form.attendee.is_empty() {
@@ -574,6 +649,8 @@ pub(crate) async fn send_chat_message(
     if effective_form.r#type.is_empty() {
         effective_form.r#type = "chat".to_string();
     }
+
+    let is_message_update = is_update_extra_form(&effective_form);
 
     let resp = match effective_form
         .content
@@ -594,29 +671,49 @@ pub(crate) async fn send_chat_message(
         }
     }
     .map_err(map_domain_error)?;
-    update_topic_conversations(state, &topic_id, &resp, &effective_form).await;
-    state.event_bus.publish(BackendEvent::Chat(ChatEvent {
-        topic_id: topic_id.clone(),
-        sender_id: user_id.to_string(),
-        chat_id: resp.chat_id.clone(),
-        seq: resp.seq,
-        created_at: effective_form
-            .created_at
-            .clone()
-            .unwrap_or_else(|| Utc::now().to_rfc3339()),
-        content: effective_form.content.clone().or_else(|| {
-            if effective_form.message.is_empty() {
-                None
-            } else {
-                Some(Content {
-                    content_type: effective_form.r#type.clone(),
-                    text: effective_form.message.clone(),
-                    ..Content::default()
-                })
-            }
-        }),
-    }));
-    Ok((effective_form, topic_id, resp))
+
+    let updated_log = if is_message_update {
+        let updated_log = state
+            .chat_service
+            .get_topic_log(&topic_id, &resp.chat_id)
+            .await
+            .map_err(map_domain_error)?;
+        update_topic_conversations_for_message_update(state, &topic_id, &updated_log).await;
+        state.event_bus.publish(BackendEvent::ChatUpdate(ChatEvent {
+            topic_id: topic_id.clone(),
+            sender_id: updated_log.sender_id.clone(),
+            chat_id: updated_log.id.clone(),
+            seq: updated_log.seq,
+            created_at: updated_log.created_at.clone(),
+            content: Some(updated_log.content.clone()),
+        }));
+        Some(updated_log)
+    } else {
+        update_topic_conversations(state, &topic_id, &resp, &effective_form).await;
+        state.event_bus.publish(BackendEvent::Chat(ChatEvent {
+            topic_id: topic_id.clone(),
+            sender_id: user_id.to_string(),
+            chat_id: resp.chat_id.clone(),
+            seq: resp.seq,
+            created_at: effective_form
+                .created_at
+                .clone()
+                .unwrap_or_else(|| Utc::now().to_rfc3339()),
+            content: effective_form.content.clone().or_else(|| {
+                if effective_form.message.is_empty() {
+                    None
+                } else {
+                    Some(Content {
+                        content_type: effective_form.r#type.clone(),
+                        text: effective_form.message.clone(),
+                        ..Content::default()
+                    })
+                }
+            }),
+        }));
+        None
+    };
+    Ok((effective_form, topic_id, resp, updated_log))
 }
 
 fn map_domain_error(err: DomainError) -> ApiError {

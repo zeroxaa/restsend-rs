@@ -118,6 +118,7 @@ pub struct UserGuestCreateEvent {
 #[allow(clippy::large_enum_variant)]
 pub enum BackendEvent {
     Chat(ChatEvent),
+    ChatUpdate(ChatEvent),
     ConversationUpdate(ConversationUpdateEvent),
     ConversationRemoved(ConversationRemovedEvent),
     TopicCreate(TopicSimpleEvent),
@@ -143,6 +144,7 @@ impl BackendEvent {
     pub fn event_name(&self) -> &'static str {
         match self {
             BackendEvent::Chat(_) => "chat",
+            BackendEvent::ChatUpdate(_) => "chat.update",
             BackendEvent::ConversationUpdate(_) => "conversation.update",
             BackendEvent::ConversationRemoved(_) => "conversation.removed",
             BackendEvent::TopicCreate(_) => "topic.create",
@@ -167,7 +169,7 @@ impl BackendEvent {
 
     pub fn topic_id(&self) -> Option<&str> {
         match self {
-            BackendEvent::Chat(v) => Some(&v.topic_id),
+            BackendEvent::Chat(v) | BackendEvent::ChatUpdate(v) => Some(&v.topic_id),
             BackendEvent::ConversationUpdate(v) => Some(&v.topic_id),
             BackendEvent::ConversationRemoved(v) => Some(&v.topic_id),
             BackendEvent::TopicCreate(v)
@@ -211,7 +213,7 @@ impl BackendEvent {
 
     pub fn data_payload(&self) -> serde_json::Value {
         match self {
-            BackendEvent::Chat(v) => {
+            BackendEvent::Chat(v) | BackendEvent::ChatUpdate(v) => {
                 serde_json::to_value(v).unwrap_or_else(|_| serde_json::json!({}))
             }
             BackendEvent::ConversationUpdate(v) => {

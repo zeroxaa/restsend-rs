@@ -12,6 +12,63 @@ export class Client {
         wasm.__wbg_client_free(ptr, 0);
     }
     /**
+     * Accept topic join
+     * #Arguments
+     * * `topicId` - topic id
+     * * `userId` - user id
+     * * `memo` - accept memo
+     * @param {string} topicId
+     * @param {string} userId
+     * @param {string | null} [memo]
+     * @returns {Promise<void>}
+     */
+    acceptTopicJoin(topicId, userId, memo) {
+        const ptr0 = passStringToWasm0(topicId, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(userId, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len1 = WASM_VECTOR_LEN;
+        var ptr2 = isLikeNone(memo) ? 0 : passStringToWasm0(memo, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        var len2 = WASM_VECTOR_LEN;
+        const ret = wasm.client_acceptTopicJoin(this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2);
+        return ret;
+    }
+    /**
+     * Add user into topic
+     * #Arguments
+     * * `topicId` - topic id
+     * * `userId` - user id
+     * #Return
+     * * `TopicMember` || `undefined`
+     * @param {string} topicId
+     * @param {string} userId
+     * @returns {Promise<any>}
+     */
+    addMember(topicId, userId) {
+        const ptr0 = passStringToWasm0(topicId, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(userId, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ret = wasm.client_addMember(this.__wbg_ptr, ptr0, len0, ptr1, len1);
+        return ret;
+    }
+    /**
+     * Add topic admin
+     * #Arguments
+     * * `topicId` - topic id
+     * * `userId` - user id
+     * @param {string} topicId
+     * @param {string} userId
+     * @returns {Promise<void>}
+     */
+    addTopicAdmin(topicId, userId) {
+        const ptr0 = passStringToWasm0(topicId, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(userId, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ret = wasm.client_addTopicAdmin(this.__wbg_ptr, ptr0, len0, ptr1, len1);
+        return ret;
+    }
+    /**
      * connect immediately if the connection is broken
      */
     app_active() {
@@ -75,6 +132,65 @@ export class Client {
         const ptr0 = passStringToWasm0(userId, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         const len0 = WASM_VECTOR_LEN;
         const ret = wasm.client_createChat(this.__wbg_ptr, ptr0, len0);
+        return ret;
+    }
+    /**
+     * Create a new topic
+     * #Arguments
+     *   name: String,
+     *  icon: String,
+     * #Return
+     * * `Topic` || `undefined`
+     * @param {string[]} members
+     * @param {string | null} [name]
+     * @param {string | null} [icon]
+     * @param {string | null} [kind]
+     * @returns {Promise<any>}
+     */
+    createTopic(members, name, icon, kind) {
+        const ptr0 = passArrayJsValueToWasm0(members, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        var ptr1 = isLikeNone(name) ? 0 : passStringToWasm0(name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        var len1 = WASM_VECTOR_LEN;
+        var ptr2 = isLikeNone(icon) ? 0 : passStringToWasm0(icon, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        var len2 = WASM_VECTOR_LEN;
+        var ptr3 = isLikeNone(kind) ? 0 : passStringToWasm0(kind, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        var len3 = WASM_VECTOR_LEN;
+        const ret = wasm.client_createTopic(this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3);
+        return ret;
+    }
+    /**
+     * Decline topic join
+     * #Arguments
+     * * `topicId` - topic id
+     * * `userId` - user id
+     * * `message` - decline message
+     * @param {string} topicId
+     * @param {string} userId
+     * @param {string | null} [message]
+     * @returns {Promise<void>}
+     */
+    declineTopicJoin(topicId, userId, message) {
+        const ptr0 = passStringToWasm0(topicId, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(userId, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len1 = WASM_VECTOR_LEN;
+        var ptr2 = isLikeNone(message) ? 0 : passStringToWasm0(message, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        var len2 = WASM_VECTOR_LEN;
+        const ret = wasm.client_declineTopicJoin(this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2);
+        return ret;
+    }
+    /**
+     * Dismiss topic
+     * #Arguments
+     * * `topicId` - topic id
+     * @param {string} topicId
+     * @returns {Promise<void>}
+     */
+    dismissTopic(topicId) {
+        const ptr0 = passStringToWasm0(topicId, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.client_dismissTopic(this.__wbg_ptr, ptr0, len0);
         return ret;
     }
     /**
@@ -453,6 +569,87 @@ export class Client {
         return ret;
     }
     /**
+     * Get topic info
+     * #Arguments
+     * * `topicId` - topic id
+     * #Return
+     * * `Topic` || `undefined`
+     * @param {string} topicId
+     * @returns {Promise<any>}
+     */
+    getTopic(topicId) {
+        const ptr0 = passStringToWasm0(topicId, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.client_getTopic(this.__wbg_ptr, ptr0, len0);
+        return ret;
+    }
+    /**
+     * Get topic admins
+     * #Arguments
+     * * `topicId` - topic id
+     * #Return
+     * * `Vec<User>` || `undefined`
+     * @param {string} topicId
+     * @returns {Promise<any>}
+     */
+    getTopicAdmins(topicId) {
+        const ptr0 = passStringToWasm0(topicId, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.client_getTopicAdmins(this.__wbg_ptr, ptr0, len0);
+        return ret;
+    }
+    /**
+     * Get topic knocks
+     * #Arguments
+     * * `topicId` - topic id
+     * #Return
+     * * `Vec<TopicKnock>`
+     * @param {string} topicId
+     * @returns {Promise<any>}
+     */
+    getTopicKnocks(topicId) {
+        const ptr0 = passStringToWasm0(topicId, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.client_getTopicKnocks(this.__wbg_ptr, ptr0, len0);
+        return ret;
+    }
+    /**
+     * Get topic members
+     * #Arguments
+     * * `topicId` - topic id
+     * * `updatedAt` - updated_at
+     * * `limit` - limit
+     * #Return
+     * * `ListUserResult` || `undefined`
+     * @param {string} topicId
+     * @param {string} updatedAt
+     * @param {number} limit
+     * @returns {Promise<any>}
+     */
+    getTopicMembers(topicId, updatedAt, limit) {
+        const ptr0 = passStringToWasm0(topicId, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(updatedAt, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ret = wasm.client_getTopicMembers(this.__wbg_ptr, ptr0, len0, ptr1, len1, limit);
+        return ret;
+    }
+    /**
+     * Get topic owner
+     * #Arguments
+     * * `topicId` - topic id
+     * #Return
+     * * `User` || `undefined`
+     * @param {string} topicId
+     * @returns {Promise<any>}
+     */
+    getTopicOwner(topicId) {
+        const ptr0 = passStringToWasm0(topicId, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.client_getTopicOwner(this.__wbg_ptr, ptr0, len0);
+        return ret;
+    }
+    /**
      * Get user info
      * #Arguments
      * * `userId` - user id
@@ -482,6 +679,27 @@ export class Client {
         const ptr0 = passArrayJsValueToWasm0(userIds, wasm.__wbindgen_malloc);
         const len0 = WASM_VECTOR_LEN;
         const ret = wasm.client_getUsers(this.__wbg_ptr, ptr0, len0);
+        return ret;
+    }
+    /**
+     * Join a topic
+     * #Arguments
+     * * `topicId` - topic id
+     * * `message` - message
+     * * `source` - source
+     * @param {string} topicId
+     * @param {string | null} [message]
+     * @param {string | null} [source]
+     * @returns {Promise<void>}
+     */
+    joinTopic(topicId, message, source) {
+        const ptr0 = passStringToWasm0(topicId, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        var ptr1 = isLikeNone(message) ? 0 : passStringToWasm0(message, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        var len1 = WASM_VECTOR_LEN;
+        var ptr2 = isLikeNone(source) ? 0 : passStringToWasm0(source, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        var len2 = WASM_VECTOR_LEN;
+        const ret = wasm.client_joinTopic(this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2);
         return ret;
     }
     /**
@@ -522,6 +740,19 @@ export class Client {
         return this;
     }
     /**
+     * Quit topic
+     * #Arguments
+     * * `topicId` - topic id
+     * @param {string} topicId
+     * @returns {Promise<void>}
+     */
+    quitTopic(topicId) {
+        const ptr0 = passStringToWasm0(topicId, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.client_quitTopic(this.__wbg_ptr, ptr0, len0);
+        return ret;
+    }
+    /**
      * Remove conversation by topicId
      * #Arguments
      * * `topicId` - topic id
@@ -546,6 +777,40 @@ export class Client {
         const ptr1 = passArrayJsValueToWasm0(chatIds, wasm.__wbindgen_malloc);
         const len1 = WASM_VECTOR_LEN;
         const ret = wasm.client_removeMessages(this.__wbg_ptr, ptr0, len0, ptr1, len1);
+        return ret;
+    }
+    /**
+     * Remove topic admin
+     * #Arguments
+     * * `topicId` - topic id
+     * * `userId` - user id
+     * @param {string} topicId
+     * @param {string} userId
+     * @returns {Promise<void>}
+     */
+    removeTopicAdmin(topicId, userId) {
+        const ptr0 = passStringToWasm0(topicId, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(userId, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ret = wasm.client_removeTopicAdmin(this.__wbg_ptr, ptr0, len0, ptr1, len1);
+        return ret;
+    }
+    /**
+     * Remove topic member
+     * #Arguments
+     * * `topicId` - topic id
+     * * `userId` - user id
+     * @param {string} topicId
+     * @param {string} userId
+     * @returns {Promise<void>}
+     */
+    removeTopicMember(topicId, userId) {
+        const ptr0 = passStringToWasm0(topicId, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(userId, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ret = wasm.client_removeTopicMember(this.__wbg_ptr, ptr0, len0, ptr1, len1);
         return ret;
     }
     /**
@@ -894,6 +1159,16 @@ export class Client {
         wasm.client_set_onkickoff(this.__wbg_ptr, cb);
     }
     /**
+     * Set the callback when receive message update
+     * # Arguments
+     * * `topicId` String - The topic id
+     * * `message` ChatRequest - The updated message snapshot
+     * @param {any} cb
+     */
+    set onmessageupdated(cb) {
+        wasm.client_set_onmessageupdated(this.__wbg_ptr, cb);
+    }
+    /**
      * Set the callback when ping failed
      * # Arguments
      *  * `reason` - The reason why ping failed
@@ -1054,6 +1329,44 @@ export class Client {
         return ret;
     }
     /**
+     * Silence topic
+     * #Arguments
+     * * `topicId` - topic id
+     * * `duration` - duration, format: 1d, 1h, 1m, cancel with empty string
+     * @param {string} topicId
+     * @param {string | null} [duration]
+     * @returns {Promise<void>}
+     */
+    silentTopic(topicId, duration) {
+        const ptr0 = passStringToWasm0(topicId, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        var ptr1 = isLikeNone(duration) ? 0 : passStringToWasm0(duration, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        var len1 = WASM_VECTOR_LEN;
+        const ret = wasm.client_silentTopic(this.__wbg_ptr, ptr0, len0, ptr1, len1);
+        return ret;
+    }
+    /**
+     * Silent topic member
+     * #Arguments
+     * * `topicId` - topic id
+     * * `userId` - user id
+     * * `duration` - duration, format: 1d, 1h, 1m, cancel with empty string
+     * @param {string} topicId
+     * @param {string} userId
+     * @param {string | null} [duration]
+     * @returns {Promise<void>}
+     */
+    silentTopicMember(topicId, userId, duration) {
+        const ptr0 = passStringToWasm0(topicId, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(userId, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len1 = WASM_VECTOR_LEN;
+        var ptr2 = isLikeNone(duration) ? 0 : passStringToWasm0(duration, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        var len2 = WASM_VECTOR_LEN;
+        const ret = wasm.client_silentTopicMember(this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2);
+        return ret;
+    }
+    /**
      * Sync chat logs from server
      * #Arguments
      * * `topicId` - topic id
@@ -1107,10 +1420,62 @@ export class Client {
         return ret;
     }
     /**
+     * Transfer topic
+     * #Arguments
+     * * `topicId` - topic id
+     * * `userId` - user id to transfer, the user must be a topic member
+     * @param {string} topicId
+     * @param {string} userId
+     * @returns {Promise<void>}
+     */
+    transferTopic(topicId, userId) {
+        const ptr0 = passStringToWasm0(topicId, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(userId, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ret = wasm.client_transferTopic(this.__wbg_ptr, ptr0, len0, ptr1, len1);
+        return ret;
+    }
+    /**
      * @returns {Promise<number>}
      */
     get unreadCount() {
         const ret = wasm.client_unreadCount(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * Update topic info
+     * #Arguments
+     * * `topicId` - topic id
+     * * `option` - option
+     *     * `name` - String
+     *     * `icon` - String (url) or base64
+     *     * `kind` - String
+     * @param {string} topicId
+     * @param {any} option
+     * @returns {Promise<void>}
+     */
+    updateTopic(topicId, option) {
+        const ptr0 = passStringToWasm0(topicId, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.client_updateTopic(this.__wbg_ptr, ptr0, len0, option);
+        return ret;
+    }
+    /**
+     * Update topic notice
+     * #Arguments
+     * * `topicId` - topic id
+     * * `text` - notice text
+     * @param {string} topicId
+     * @param {string} text
+     * @returns {Promise<void>}
+     */
+    updateTopicNotice(topicId, text) {
+        const ptr0 = passStringToWasm0(topicId, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ret = wasm.client_updateTopicNotice(this.__wbg_ptr, ptr0, len0, ptr1, len1);
         return ret;
     }
 }
@@ -1316,6 +1681,13 @@ function __wbg_get_imports() {
             const ret = Number(arg0);
             return ret;
         },
+        __wbg_String_8564e559799eccda: function(arg0, arg1) {
+            const ret = String(arg1);
+            const ptr1 = passStringToWasm0(ret, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len1 = WASM_VECTOR_LEN;
+            getDataViewMemory0().setInt32(arg0 + 4 * 1, len1, true);
+            getDataViewMemory0().setInt32(arg0 + 4 * 0, ptr1, true);
+        },
         __wbg___wbindgen_bigint_get_as_i64_410e28c7b761ad83: function(arg0, arg1) {
             const v = arg1;
             const ret = typeof(v) === 'bigint' ? v : undefined;
@@ -1417,6 +1789,10 @@ function __wbg_get_imports() {
             const ret = arg0.arrayBuffer();
             return ret;
         }, arguments); },
+        __wbg_bound_5870c1ee1e99b719: function() { return handleError(function (arg0, arg1) {
+            const ret = IDBKeyRange.bound(arg0, arg1);
+            return ret;
+        }, arguments); },
         __wbg_buffer_8d6798e32d1afd34: function(arg0) {
             const ret = arg0.buffer;
             return ret;
@@ -1455,8 +1831,22 @@ function __wbg_get_imports() {
         __wbg_close_807d553ef8405788: function() { return handleError(function (arg0) {
             arg0.close();
         }, arguments); },
+        __wbg_close_b66c780bfc7dd92c: function(arg0) {
+            arg0.close();
+        },
         __wbg_close_e323e9eee669c291: function() { return handleError(function (arg0) {
             arg0.close();
+        }, arguments); },
+        __wbg_continue_6f5a7d3d3bc4a125: function() { return handleError(function (arg0) {
+            arg0.continue();
+        }, arguments); },
+        __wbg_createIndex_4dedb55a60318332: function() { return handleError(function (arg0, arg1, arg2, arg3, arg4) {
+            const ret = arg0.createIndex(getStringFromWasm0(arg1, arg2), arg3, arg4);
+            return ret;
+        }, arguments); },
+        __wbg_createObjectStore_7aa4cf3fcb65c75a: function() { return handleError(function (arg0, arg1, arg2, arg3) {
+            const ret = arg0.createObjectStore(getStringFromWasm0(arg1, arg2), arg3);
+            return ret;
         }, arguments); },
         __wbg_data_5fc79a19e47d1531: function(arg0) {
             const ret = arg0.data;
@@ -1467,6 +1857,14 @@ function __wbg_get_imports() {
         },
         __wbg_deleteProperty_598e2c418b0266c8: function() { return handleError(function (arg0, arg1) {
             const ret = Reflect.deleteProperty(arg0, arg1);
+            return ret;
+        }, arguments); },
+        __wbg_delete_9c4e8b22a8b0ff3c: function() { return handleError(function (arg0) {
+            const ret = arg0.delete();
+            return ret;
+        }, arguments); },
+        __wbg_delete_bc03f88e7f14db56: function() { return handleError(function (arg0, arg1) {
+            const ret = arg0.delete(arg1);
             return ret;
         }, arguments); },
         __wbg_done_54b8da57023b7ed2: function(arg0) {
@@ -1507,6 +1905,10 @@ function __wbg_get_imports() {
             const ret = arg0[arg1 >>> 0];
             return ret;
         },
+        __wbg_get_b6f278d067d9edad: function() { return handleError(function (arg0, arg1) {
+            const ret = arg0.get(arg1);
+            return ret;
+        }, arguments); },
         __wbg_get_dcf82ab8aad1a593: function() { return handleError(function (arg0, arg1) {
             const ret = Reflect.get(arg0, arg1);
             return ret;
@@ -1534,6 +1936,14 @@ function __wbg_get_imports() {
             getDataViewMemory0().setInt32(arg0 + 4 * 1, len1, true);
             getDataViewMemory0().setInt32(arg0 + 4 * 0, ptr1, true);
         }, arguments); },
+        __wbg_index_1eb6fae6472ecb14: function() { return handleError(function (arg0, arg1, arg2) {
+            const ret = arg0.index(getStringFromWasm0(arg1, arg2));
+            return ret;
+        }, arguments); },
+        __wbg_indexedDB_cbfeacc981615a77: function() { return handleError(function (arg0) {
+            const ret = arg0.indexedDB;
+            return isLikeNone(ret) ? 0 : addToExternrefTable0(ret);
+        }, arguments); },
         __wbg_info_d2226ca1698bd09c: function(arg0) {
             console.info(arg0);
         },
@@ -1551,6 +1961,16 @@ function __wbg_get_imports() {
             let result;
             try {
                 result = arg0 instanceof Blob;
+            } catch (_) {
+                result = false;
+            }
+            const ret = result;
+            return ret;
+        },
+        __wbg_instanceof_DomException_bc16ce893e8c7439: function(arg0) {
+            let result;
+            try {
+                result = arg0 instanceof DOMException;
             } catch (_) {
                 result = false;
             }
@@ -1581,6 +2001,66 @@ function __wbg_get_imports() {
             let result;
             try {
                 result = arg0 instanceof File;
+            } catch (_) {
+                result = false;
+            }
+            const ret = result;
+            return ret;
+        },
+        __wbg_instanceof_IdbCursorWithValue_7ce17efb3defd74f: function(arg0) {
+            let result;
+            try {
+                result = arg0 instanceof IDBCursorWithValue;
+            } catch (_) {
+                result = false;
+            }
+            const ret = result;
+            return ret;
+        },
+        __wbg_instanceof_IdbCursor_9dd6ddde8160efcf: function(arg0) {
+            let result;
+            try {
+                result = arg0 instanceof IDBCursor;
+            } catch (_) {
+                result = false;
+            }
+            const ret = result;
+            return ret;
+        },
+        __wbg_instanceof_IdbDatabase_102b0fe5255eee9c: function(arg0) {
+            let result;
+            try {
+                result = arg0 instanceof IDBDatabase;
+            } catch (_) {
+                result = false;
+            }
+            const ret = result;
+            return ret;
+        },
+        __wbg_instanceof_IdbOpenDbRequest_2cce7fd687448f0f: function(arg0) {
+            let result;
+            try {
+                result = arg0 instanceof IDBOpenDBRequest;
+            } catch (_) {
+                result = false;
+            }
+            const ret = result;
+            return ret;
+        },
+        __wbg_instanceof_IdbRequest_eef501cff5d0b7c1: function(arg0) {
+            let result;
+            try {
+                result = arg0 instanceof IDBRequest;
+            } catch (_) {
+                result = false;
+            }
+            const ret = result;
+            return ret;
+        },
+        __wbg_instanceof_Map_16f217b9a2a08d8c: function(arg0) {
+            let result;
+            try {
+                result = arg0 instanceof Map;
             } catch (_) {
                 result = false;
             }
@@ -1649,6 +2129,10 @@ function __wbg_get_imports() {
             const ret = Symbol.iterator;
             return ret;
         },
+        __wbg_key_387cdde352276f3a: function() { return handleError(function (arg0) {
+            const ret = arg0.key;
+            return ret;
+        }, arguments); },
         __wbg_length_2591a0f4f659a55c: function(arg0) {
             const ret = arg0.length;
             return ret;
@@ -1673,6 +2157,13 @@ function __wbg_get_imports() {
             return ret;
         },
         __wbg_message_404cacc2af498ae9: function(arg0, arg1) {
+            const ret = arg1.message;
+            const ptr1 = passStringToWasm0(ret, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len1 = WASM_VECTOR_LEN;
+            getDataViewMemory0().setInt32(arg0 + 4 * 1, len1, true);
+            getDataViewMemory0().setInt32(arg0 + 4 * 0, ptr1, true);
+        },
+        __wbg_message_e88a8d3ba2b91c2a: function(arg0, arg1) {
             const ret = arg1.message;
             const ptr1 = passStringToWasm0(ret, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
             const len1 = WASM_VECTOR_LEN;
@@ -1798,6 +2289,26 @@ function __wbg_get_imports() {
             const ret = arg0.next();
             return ret;
         }, arguments); },
+        __wbg_objectStore_b28adb984a77902e: function() { return handleError(function (arg0, arg1, arg2) {
+            const ret = arg0.objectStore(getStringFromWasm0(arg1, arg2));
+            return ret;
+        }, arguments); },
+        __wbg_of_5ac20b48264ca018: function(arg0, arg1) {
+            const ret = Array.of(arg0, arg1);
+            return ret;
+        },
+        __wbg_openCursor_e8fa2a82992b9c17: function() { return handleError(function (arg0, arg1, arg2) {
+            const ret = arg0.openCursor(arg1, __wbindgen_enum_IdbCursorDirection[arg2]);
+            return ret;
+        }, arguments); },
+        __wbg_openKeyCursor_195ed0a9ee188505: function() { return handleError(function (arg0, arg1) {
+            const ret = arg0.openKeyCursor(arg1);
+            return ret;
+        }, arguments); },
+        __wbg_open_40ab11cdd8f5ac5a: function() { return handleError(function (arg0, arg1, arg2, arg3) {
+            const ret = arg0.open(getStringFromWasm0(arg1, arg2), arg3 >>> 0);
+            return ret;
+        }, arguments); },
         __wbg_open_e1581c9cfb37cb8d: function() { return handleError(function (arg0, arg1, arg2, arg3, arg4, arg5) {
             arg0.open(getStringFromWasm0(arg1, arg2), getStringFromWasm0(arg3, arg4), arg5 !== 0);
         }, arguments); },
@@ -1815,6 +2326,10 @@ function __wbg_get_imports() {
             const ret = arg0.push(arg1);
             return ret;
         },
+        __wbg_put_848906967513a84d: function() { return handleError(function (arg0, arg1) {
+            const ret = arg0.put(arg1);
+            return ret;
+        }, arguments); },
         __wbg_queueMicrotask_78d584b53af520f5: function(arg0) {
             const ret = arg0.queueMicrotask;
             return ret;
@@ -1839,6 +2354,10 @@ function __wbg_get_imports() {
             var len1 = WASM_VECTOR_LEN;
             getDataViewMemory0().setInt32(arg0 + 4 * 1, len1, true);
             getDataViewMemory0().setInt32(arg0 + 4 * 0, ptr1, true);
+        }, arguments); },
+        __wbg_result_c4cb33cd39c97cac: function() { return handleError(function (arg0) {
+            const ret = arg0.result;
+            return ret;
         }, arguments); },
         __wbg_send_2cc2ebe156f91bf2: function() { return handleError(function (arg0, arg1) {
             arg0.send(arg1);
@@ -1887,6 +2406,9 @@ function __wbg_get_imports() {
         __wbg_set_headers_97ed66619adb1e3e: function(arg0, arg1) {
             arg0.headers = arg1;
         },
+        __wbg_set_key_path_8f8e19a098d0851c: function(arg0, arg1) {
+            arg0.keyPath = arg1;
+        },
         __wbg_set_method_4d69a1a7e34c0aca: function(arg0, arg1, arg2) {
             arg0.method = getStringFromWasm0(arg1, arg2);
         },
@@ -1897,6 +2419,9 @@ function __wbg_get_imports() {
             arg0.onclose = arg1;
         },
         __wbg_set_onerror_1dd52df6279c8dd2: function(arg0, arg1) {
+            arg0.onerror = arg1;
+        },
+        __wbg_set_onerror_38740b892815eedc: function(arg0, arg1) {
             arg0.onerror = arg1;
         },
         __wbg_set_onerror_46ec1b42c02aa0d0: function(arg0, arg1) {
@@ -1914,8 +2439,14 @@ function __wbg_get_imports() {
         __wbg_set_onprogress_6b7b944dc975c404: function(arg0, arg1) {
             arg0.onprogress = arg1;
         },
+        __wbg_set_onsuccess_b556141053d02ea7: function(arg0, arg1) {
+            arg0.onsuccess = arg1;
+        },
         __wbg_set_ontimeout_1510790c62fa68ff: function(arg0, arg1) {
             arg0.ontimeout = arg1;
+        },
+        __wbg_set_onupgradeneeded_f885fa17614acd2b: function(arg0, arg1) {
+            arg0.onupgradeneeded = arg1;
         },
         __wbg_set_signal_2a5bd3615938edbc: function(arg0, arg1) {
             arg0.signal = arg1;
@@ -1925,6 +2456,9 @@ function __wbg_get_imports() {
         },
         __wbg_set_type_ae6cc1dd3447fed5: function(arg0, arg1, arg2) {
             arg0.type = getStringFromWasm0(arg1, arg2);
+        },
+        __wbg_set_unique_c307b08264e831b2: function(arg0, arg1) {
+            arg0.unique = arg1 !== 0;
         },
         __wbg_signal_304beac95c8c5ea0: function(arg0) {
             const ret = arg0.signal;
@@ -1982,6 +2516,10 @@ function __wbg_get_imports() {
             const ret = arg0.toString();
             return ret;
         },
+        __wbg_transaction_b7261fed68fa4264: function() { return handleError(function (arg0, arg1, arg2, arg3) {
+            const ret = arg0.transaction(getStringFromWasm0(arg1, arg2), __wbindgen_enum_IdbTransactionMode[arg3]);
+            return ret;
+        }, arguments); },
         __wbg_upload_75f5d8e12c4b999a: function() { return handleError(function (arg0) {
             const ret = arg0.upload;
             return ret;
@@ -1993,6 +2531,10 @@ function __wbg_get_imports() {
             getDataViewMemory0().setInt32(arg0 + 4 * 1, len1, true);
             getDataViewMemory0().setInt32(arg0 + 4 * 0, ptr1, true);
         },
+        __wbg_value_308a5bab6b4eb311: function() { return handleError(function (arg0) {
+            const ret = arg0.value;
+            return ret;
+        }, arguments); },
         __wbg_value_9cc0518af87a489c: function(arg0) {
             const ret = arg0.value;
             return ret;
@@ -2005,46 +2547,51 @@ function __wbg_get_imports() {
             console.warn(arg0);
         },
         __wbindgen_cast_0000000000000001: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 91, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 94, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
             const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h153542a3505e68e6);
             return ret;
         },
         __wbindgen_cast_0000000000000002: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("Event")], shim_idx: 33, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h4513d6f8ad9cddd6);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("DOMException")], shim_idx: 19, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h5cca067ae811258a);
             return ret;
         },
         __wbindgen_cast_0000000000000003: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("MessageEvent")], shim_idx: 33, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h4513d6f8ad9cddd6_2);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("Event")], shim_idx: 19, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h5cca067ae811258a_2);
             return ret;
         },
         __wbindgen_cast_0000000000000004: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("ProgressEvent")], shim_idx: 33, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h4513d6f8ad9cddd6_3);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("MessageEvent")], shim_idx: 19, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h5cca067ae811258a_3);
             return ret;
         },
         __wbindgen_cast_0000000000000005: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [], shim_idx: 31, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__hd7019057662ccd4d);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("ProgressEvent")], shim_idx: 19, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h5cca067ae811258a_4);
             return ret;
         },
-        __wbindgen_cast_0000000000000006: function(arg0) {
+        __wbindgen_cast_0000000000000006: function(arg0, arg1) {
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [], shim_idx: 33, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h0db5495bdaea1228);
+            return ret;
+        },
+        __wbindgen_cast_0000000000000007: function(arg0) {
             // Cast intrinsic for `F64 -> Externref`.
             const ret = arg0;
             return ret;
         },
-        __wbindgen_cast_0000000000000007: function(arg0) {
+        __wbindgen_cast_0000000000000008: function(arg0) {
             // Cast intrinsic for `I64 -> Externref`.
             const ret = arg0;
             return ret;
         },
-        __wbindgen_cast_0000000000000008: function(arg0, arg1) {
+        __wbindgen_cast_0000000000000009: function(arg0, arg1) {
             // Cast intrinsic for `Ref(String) -> Externref`.
             const ret = getStringFromWasm0(arg0, arg1);
             return ret;
         },
-        __wbindgen_cast_0000000000000009: function(arg0) {
+        __wbindgen_cast_000000000000000a: function(arg0) {
             // Cast intrinsic for `U64 -> Externref`.
             const ret = BigInt.asUintN(64, arg0);
             return ret;
@@ -2065,20 +2612,24 @@ function __wbg_get_imports() {
     };
 }
 
-function wasm_bindgen__convert__closures_____invoke__hd7019057662ccd4d(arg0, arg1) {
-    wasm.wasm_bindgen__convert__closures_____invoke__hd7019057662ccd4d(arg0, arg1);
+function wasm_bindgen__convert__closures_____invoke__h0db5495bdaea1228(arg0, arg1) {
+    wasm.wasm_bindgen__convert__closures_____invoke__h0db5495bdaea1228(arg0, arg1);
 }
 
-function wasm_bindgen__convert__closures_____invoke__h4513d6f8ad9cddd6(arg0, arg1, arg2) {
-    wasm.wasm_bindgen__convert__closures_____invoke__h4513d6f8ad9cddd6(arg0, arg1, arg2);
+function wasm_bindgen__convert__closures_____invoke__h5cca067ae811258a(arg0, arg1, arg2) {
+    wasm.wasm_bindgen__convert__closures_____invoke__h5cca067ae811258a(arg0, arg1, arg2);
 }
 
-function wasm_bindgen__convert__closures_____invoke__h4513d6f8ad9cddd6_2(arg0, arg1, arg2) {
-    wasm.wasm_bindgen__convert__closures_____invoke__h4513d6f8ad9cddd6_2(arg0, arg1, arg2);
+function wasm_bindgen__convert__closures_____invoke__h5cca067ae811258a_2(arg0, arg1, arg2) {
+    wasm.wasm_bindgen__convert__closures_____invoke__h5cca067ae811258a_2(arg0, arg1, arg2);
 }
 
-function wasm_bindgen__convert__closures_____invoke__h4513d6f8ad9cddd6_3(arg0, arg1, arg2) {
-    wasm.wasm_bindgen__convert__closures_____invoke__h4513d6f8ad9cddd6_3(arg0, arg1, arg2);
+function wasm_bindgen__convert__closures_____invoke__h5cca067ae811258a_3(arg0, arg1, arg2) {
+    wasm.wasm_bindgen__convert__closures_____invoke__h5cca067ae811258a_3(arg0, arg1, arg2);
+}
+
+function wasm_bindgen__convert__closures_____invoke__h5cca067ae811258a_4(arg0, arg1, arg2) {
+    wasm.wasm_bindgen__convert__closures_____invoke__h5cca067ae811258a_4(arg0, arg1, arg2);
 }
 
 function wasm_bindgen__convert__closures_____invoke__h153542a3505e68e6(arg0, arg1, arg2) {
@@ -2094,6 +2645,12 @@ function wasm_bindgen__convert__closures_____invoke__h20b81b2f70cfcdc4(arg0, arg
 
 
 const __wbindgen_enum_BinaryType = ["blob", "arraybuffer"];
+
+
+const __wbindgen_enum_IdbCursorDirection = ["next", "nextunique", "prev", "prevunique"];
+
+
+const __wbindgen_enum_IdbTransactionMode = ["readonly", "readwrite", "versionchange", "readwriteflush", "cleanup"];
 
 
 const __wbindgen_enum_ReadableStreamType = ["bytes"];

@@ -12,6 +12,30 @@ export class Client {
     free(): void;
     [Symbol.dispose](): void;
     /**
+     * Accept topic join
+     * #Arguments
+     * * `topicId` - topic id
+     * * `userId` - user id
+     * * `memo` - accept memo
+     */
+    acceptTopicJoin(topicId: string, userId: string, memo?: string | null): Promise<void>;
+    /**
+     * Add user into topic
+     * #Arguments
+     * * `topicId` - topic id
+     * * `userId` - user id
+     * #Return
+     * * `TopicMember` || `undefined`
+     */
+    addMember(topicId: string, userId: string): Promise<any>;
+    /**
+     * Add topic admin
+     * #Arguments
+     * * `topicId` - topic id
+     * * `userId` - user id
+     */
+    addTopicAdmin(topicId: string, userId: string): Promise<void>;
+    /**
      * connect immediately if the connection is broken
      */
     app_active(): void;
@@ -31,6 +55,29 @@ export class Client {
      * return: Conversation
      */
     createChat(userId: string): Promise<any>;
+    /**
+     * Create a new topic
+     * #Arguments
+     *   name: String,
+     *  icon: String,
+     * #Return
+     * * `Topic` || `undefined`
+     */
+    createTopic(members: string[], name?: string | null, icon?: string | null, kind?: string | null): Promise<any>;
+    /**
+     * Decline topic join
+     * #Arguments
+     * * `topicId` - topic id
+     * * `userId` - user id
+     * * `message` - decline message
+     */
+    declineTopicJoin(topicId: string, userId: string, message?: string | null): Promise<void>;
+    /**
+     * Dismiss topic
+     * #Arguments
+     * * `topicId` - topic id
+     */
+    dismissTopic(topicId: string): Promise<void>;
     /**
      * Send ping message
      * # Arguments
@@ -256,6 +303,48 @@ export class Client {
      */
     getConversation(topicId: string, blocking?: boolean | null): Promise<any>;
     /**
+     * Get topic info
+     * #Arguments
+     * * `topicId` - topic id
+     * #Return
+     * * `Topic` || `undefined`
+     */
+    getTopic(topicId: string): Promise<any>;
+    /**
+     * Get topic admins
+     * #Arguments
+     * * `topicId` - topic id
+     * #Return
+     * * `Vec<User>` || `undefined`
+     */
+    getTopicAdmins(topicId: string): Promise<any>;
+    /**
+     * Get topic knocks
+     * #Arguments
+     * * `topicId` - topic id
+     * #Return
+     * * `Vec<TopicKnock>`
+     */
+    getTopicKnocks(topicId: string): Promise<any>;
+    /**
+     * Get topic members
+     * #Arguments
+     * * `topicId` - topic id
+     * * `updatedAt` - updated_at
+     * * `limit` - limit
+     * #Return
+     * * `ListUserResult` || `undefined`
+     */
+    getTopicMembers(topicId: string, updatedAt: string, limit: number): Promise<any>;
+    /**
+     * Get topic owner
+     * #Arguments
+     * * `topicId` - topic id
+     * #Return
+     * * `User` || `undefined`
+     */
+    getTopicOwner(topicId: string): Promise<any>;
+    /**
      * Get user info
      * #Arguments
      * * `userId` - user id
@@ -273,6 +362,14 @@ export class Client {
      */
     getUsers(userIds: string[]): Promise<any>;
     /**
+     * Join a topic
+     * #Arguments
+     * * `topicId` - topic id
+     * * `message` - message
+     * * `source` - source
+     */
+    joinTopic(topicId: string, message?: string | null, source?: string | null): Promise<void>;
+    /**
      * Mark conversation as unread
      * #Arguments
      * * `topicId` - topic id
@@ -286,6 +383,12 @@ export class Client {
      */
     constructor(info: any, db_name?: string | null);
     /**
+     * Quit topic
+     * #Arguments
+     * * `topicId` - topic id
+     */
+    quitTopic(topicId: string): Promise<void>;
+    /**
      * Remove conversation by topicId
      * #Arguments
      * * `topicId` - topic id
@@ -295,6 +398,20 @@ export class Client {
      * Remove messages from a conversation
      */
     removeMessages(topicId: string, chatIds: string[]): Promise<void>;
+    /**
+     * Remove topic admin
+     * #Arguments
+     * * `topicId` - topic id
+     * * `userId` - user id
+     */
+    removeTopicAdmin(topicId: string, userId: string): Promise<void>;
+    /**
+     * Remove topic member
+     * #Arguments
+     * * `topicId` - topic id
+     * * `userId` - user id
+     */
+    removeTopicMember(topicId: string, userId: string): Promise<void>;
     saveChatLogs(logs: any): Promise<void>;
     /**
      * Set conversation read by topicId
@@ -378,6 +495,21 @@ export class Client {
     setUserStar(userId: string, star: boolean): Promise<void>;
     shutdown(): Promise<void>;
     /**
+     * Silence topic
+     * #Arguments
+     * * `topicId` - topic id
+     * * `duration` - duration, format: 1d, 1h, 1m, cancel with empty string
+     */
+    silentTopic(topicId: string, duration?: string | null): Promise<void>;
+    /**
+     * Silent topic member
+     * #Arguments
+     * * `topicId` - topic id
+     * * `userId` - user id
+     * * `duration` - duration, format: 1d, 1h, 1m, cancel with empty string
+     */
+    silentTopicMember(topicId: string, userId: string, duration?: string | null): Promise<void>;
+    /**
      * Sync chat logs from server
      * #Arguments
      * * `topicId` - topic id
@@ -409,6 +541,30 @@ export class Client {
      */
     syncConversations(option: any): Promise<void>;
     syncFirstPageConversations(option: any): Promise<void>;
+    /**
+     * Transfer topic
+     * #Arguments
+     * * `topicId` - topic id
+     * * `userId` - user id to transfer, the user must be a topic member
+     */
+    transferTopic(topicId: string, userId: string): Promise<void>;
+    /**
+     * Update topic info
+     * #Arguments
+     * * `topicId` - topic id
+     * * `option` - option
+     *     * `name` - String
+     *     * `icon` - String (url) or base64
+     *     * `kind` - String
+     */
+    updateTopic(topicId: string, option: any): Promise<void>;
+    /**
+     * Update topic notice
+     * #Arguments
+     * * `topicId` - topic id
+     * * `text` - notice text
+     */
+    updateTopicNotice(topicId: string, text: string): Promise<void>;
     /**
      * get the current connection status
      * return: connecting, connected, broken, shutdown
@@ -537,6 +693,13 @@ export class Client {
      * ```
      */
     set onkickoff(value: any);
+    /**
+     * Set the callback when receive message update
+     * # Arguments
+     * * `topicId` String - The topic id
+     * * `message` ChatRequest - The updated message snapshot
+     */
+    set onmessageupdated(value: any);
     /**
      * Set the callback when ping failed
      * # Arguments
@@ -715,12 +878,18 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly __wbg_client_free: (a: number, b: number) => void;
+    readonly client_acceptTopicJoin: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => any;
+    readonly client_addMember: (a: number, b: number, c: number, d: number, e: number) => any;
+    readonly client_addTopicAdmin: (a: number, b: number, c: number, d: number, e: number) => any;
     readonly client_app_active: (a: number) => void;
     readonly client_cleanMessages: (a: number, b: number, c: number) => any;
     readonly client_clearConversation: (a: number, b: number, c: number) => any;
     readonly client_connect: (a: number) => any;
     readonly client_connectionStatus: (a: number) => [number, number];
     readonly client_createChat: (a: number, b: number, c: number) => any;
+    readonly client_createTopic: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => any;
+    readonly client_declineTopicJoin: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => any;
+    readonly client_dismissTopic: (a: number, b: number, c: number) => any;
     readonly client_doPing: (a: number, b: number, c: number, d: any) => any;
     readonly client_doRecall: (a: number, b: number, c: number, d: number, e: number, f: any) => any;
     readonly client_doSend: (a: number, b: number, c: number, d: any, e: any) => any;
@@ -736,13 +905,22 @@ export interface InitOutput {
     readonly client_doUpdateExtra: (a: number, b: number, c: number, d: number, e: number, f: any, g: any) => any;
     readonly client_filterConversation: (a: number, b: any, c: any, d: any) => any;
     readonly client_getConversation: (a: number, b: number, c: number, d: number) => any;
+    readonly client_getTopic: (a: number, b: number, c: number) => any;
+    readonly client_getTopicAdmins: (a: number, b: number, c: number) => any;
+    readonly client_getTopicKnocks: (a: number, b: number, c: number) => any;
+    readonly client_getTopicMembers: (a: number, b: number, c: number, d: number, e: number, f: number) => any;
+    readonly client_getTopicOwner: (a: number, b: number, c: number) => any;
     readonly client_getUser: (a: number, b: number, c: number, d: number) => any;
     readonly client_getUsers: (a: number, b: number, c: number) => any;
+    readonly client_joinTopic: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => any;
     readonly client_lastAliveAt: (a: number) => bigint;
     readonly client_markConversationUnread: (a: number, b: number, c: number) => any;
     readonly client_new: (a: any, b: number, c: number) => number;
+    readonly client_quitTopic: (a: number, b: number, c: number) => any;
     readonly client_removeConversation: (a: number, b: number, c: number) => any;
     readonly client_removeMessages: (a: number, b: number, c: number, d: number, e: number) => any;
+    readonly client_removeTopicAdmin: (a: number, b: number, c: number, d: number, e: number) => any;
+    readonly client_removeTopicMember: (a: number, b: number, c: number, d: number, e: number) => any;
     readonly client_saveChatLogs: (a: number, b: any) => any;
     readonly client_setAllConversationsRead: (a: number) => any;
     readonly client_setAllowGuestChat: (a: number, b: number) => any;
@@ -772,6 +950,7 @@ export interface InitOutput {
     readonly client_set_onconversationsremoved: (a: number, b: any) => void;
     readonly client_set_onconversationsupdated: (a: number, b: any) => void;
     readonly client_set_onkickoff: (a: number, b: any) => void;
+    readonly client_set_onmessageupdated: (a: number, b: any) => void;
     readonly client_set_onpingfailed: (a: number, b: any) => void;
     readonly client_set_onsystemrequest: (a: number, b: any) => void;
     readonly client_set_ontokenexpired: (a: number, b: any) => void;
@@ -783,10 +962,15 @@ export interface InitOutput {
     readonly client_set_removedConversationCacheExpireSecs: (a: number, b: number) => void;
     readonly client_set_userCacheExpireSecs: (a: number, b: number) => void;
     readonly client_shutdown: (a: number) => any;
+    readonly client_silentTopic: (a: number, b: number, c: number, d: number, e: number) => any;
+    readonly client_silentTopicMember: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => any;
     readonly client_syncChatLogs: (a: number, b: number, c: number, d: number, e: number, f: any) => any;
     readonly client_syncConversations: (a: number, b: any) => any;
     readonly client_syncFirstPageConversations: (a: number, b: any) => any;
+    readonly client_transferTopic: (a: number, b: number, c: number, d: number, e: number) => any;
     readonly client_unreadCount: (a: number) => any;
+    readonly client_updateTopic: (a: number, b: number, c: number, d: any) => any;
+    readonly client_updateTopicNotice: (a: number, b: number, c: number, d: number, e: number) => any;
     readonly guestLogin: (a: number, b: number, c: number, d: number, e: any) => any;
     readonly logout: (a: number, b: number, c: number, d: number) => any;
     readonly setLogging: (a: number, b: number) => void;
@@ -808,10 +992,11 @@ export interface InitOutput {
     readonly client_set_ping_interval: (a: number, b: number) => void;
     readonly wasm_bindgen__convert__closures_____invoke__h153542a3505e68e6: (a: number, b: number, c: any) => [number, number];
     readonly wasm_bindgen__convert__closures_____invoke__h20b81b2f70cfcdc4: (a: number, b: number, c: any, d: any) => void;
-    readonly wasm_bindgen__convert__closures_____invoke__h4513d6f8ad9cddd6: (a: number, b: number, c: any) => void;
-    readonly wasm_bindgen__convert__closures_____invoke__h4513d6f8ad9cddd6_2: (a: number, b: number, c: any) => void;
-    readonly wasm_bindgen__convert__closures_____invoke__h4513d6f8ad9cddd6_3: (a: number, b: number, c: any) => void;
-    readonly wasm_bindgen__convert__closures_____invoke__hd7019057662ccd4d: (a: number, b: number) => void;
+    readonly wasm_bindgen__convert__closures_____invoke__h5cca067ae811258a: (a: number, b: number, c: any) => void;
+    readonly wasm_bindgen__convert__closures_____invoke__h5cca067ae811258a_2: (a: number, b: number, c: any) => void;
+    readonly wasm_bindgen__convert__closures_____invoke__h5cca067ae811258a_3: (a: number, b: number, c: any) => void;
+    readonly wasm_bindgen__convert__closures_____invoke__h5cca067ae811258a_4: (a: number, b: number, c: any) => void;
+    readonly wasm_bindgen__convert__closures_____invoke__h0db5495bdaea1228: (a: number, b: number) => void;
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
     readonly __wbindgen_exn_store: (a: number) => void;

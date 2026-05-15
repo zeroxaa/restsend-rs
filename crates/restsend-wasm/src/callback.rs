@@ -198,6 +198,7 @@ pub(super) struct CallbackWasmWrap {
     pub(super) cb_on_unknown_request: CallbackFunction,
     pub(super) cb_on_topic_typing: CallbackFunction,
     pub(super) cb_on_topic_message: CallbackFunction,
+    pub(super) cb_on_message_updated: CallbackFunction,
     pub(super) cb_on_topic_read: CallbackFunction,
     pub(super) cb_on_conversations_updated: CallbackFunction,
     pub(super) cb_on_conversation_removed: CallbackFunction,
@@ -325,6 +326,14 @@ impl restsend_sdk::callback::RsCallback for CallbackWasmWrap {
             }
         }
         return ChatRequestStatus::default();
+    }
+    fn on_message_updated(&self, topic_id: String, message: ChatRequest) {
+        if let Some(cb) = self.cb_on_message_updated.borrow().as_ref() {
+            let req = to_js_value_with_objects(&message);
+            cb.call2(&JsValue::NULL, &JsValue::from_str(&topic_id), &req)
+                .err()
+                .map(|e| web_sys::console::error_1(&e));
+        }
     }
     fn on_topic_read(&self, topic_id: String, message: ChatRequest) {
         if let Some(cb) = self.cb_on_topic_read.borrow().as_ref() {
@@ -530,6 +539,18 @@ impl Client {
     pub fn set_ontopicmessage(&self, cb: JsValue) {
         if cb.is_function() {
             self.cb_on_topic_message
+                .borrow_mut()
+                .replace(js_sys::Function::from(cb));
+        }
+    }
+    /// Set the callback when receive message update
+    /// # Arguments
+    /// * `topicId` String - The topic id
+    /// * `message` ChatRequest - The updated message snapshot
+    #[wasm_bindgen(setter)]
+    pub fn set_onmessageupdated(&self, cb: JsValue) {
+        if cb.is_function() {
+            self.cb_on_message_updated
                 .borrow_mut()
                 .replace(js_sys::Function::from(cb));
         }

@@ -32,6 +32,7 @@ pub struct Client {
     cb_on_unknown_request: CallbackFunction,
     cb_on_topic_typing: CallbackFunction,
     cb_on_topic_message: CallbackFunction,
+    cb_on_message_updated: CallbackFunction,
     cb_on_topic_read: CallbackFunction,
     cb_on_conversations_updated: CallbackFunction,
     cb_on_conversation_removed: CallbackFunction,
@@ -267,6 +268,7 @@ impl Client {
         let cb_on_unknown_request = Rc::new(RefCell::new(None));
         let cb_on_topic_typing = Rc::new(RefCell::new(None));
         let cb_on_topic_message = Rc::new(RefCell::new(None));
+        let cb_on_message_updated = Rc::new(RefCell::new(None));
         let cb_on_topic_read = Rc::new(RefCell::new(None));
         let cb_on_conversations_updated = Rc::new(RefCell::new(None));
         let cb_on_conversation_removed = Rc::new(RefCell::new(None));
@@ -282,6 +284,7 @@ impl Client {
             cb_on_unknown_request: cb_on_unknown_request.clone(),
             cb_on_topic_typing: cb_on_topic_typing.clone(),
             cb_on_topic_message: cb_on_topic_message.clone(),
+            cb_on_message_updated: cb_on_message_updated.clone(),
             cb_on_topic_read: cb_on_topic_read.clone(),
             cb_on_conversations_updated: cb_on_conversations_updated.clone(),
             cb_on_conversation_removed: cb_on_conversation_removed.clone(),
@@ -299,6 +302,7 @@ impl Client {
             cb_on_unknown_request,
             cb_on_topic_typing,
             cb_on_topic_message,
+            cb_on_message_updated,
             cb_on_topic_read,
             cb_on_conversations_updated,
             cb_on_conversation_removed,

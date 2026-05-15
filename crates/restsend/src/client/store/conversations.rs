@@ -344,6 +344,36 @@ impl ClientStore {
         Some(conversation)
     }
 
+    pub(super) async fn merge_conversation_from_message_update(
+        &self,
+        req: &ChatRequest,
+    ) -> Option<Conversation> {
+        let t = self.message_storage.table::<Conversation>().await.ok()?;
+        let mut conversation = match t.get("", &req.topic_id).await {
+            Some(c) => c,
+            None => self
+                .get_conversation_by(Conversation::new(&req.topic_id), true, false)
+                .await
+                .unwrap_or_else(|| Conversation::new(&req.topic_id)),
+        };
+
+        if conversation.last_message_seq == Some(req.seq) {
+            if let Some(content) = req.content.as_ref() {
+                conversation.last_message = Some(content.clone());
+                conversation.last_sender_id = req.attendee.clone();
+                conversation.last_message_at = req.created_at.clone();
+                conversation.updated_at = req.created_at.clone();
+            }
+        }
+
+        self.ensure_topic_owner_id(&mut conversation).await;
+        conversation.cached_at = now_millis();
+        t.set("", &conversation.topic_id, Some(&conversation))
+            .await
+            .ok();
+        Some(conversation)
+    }
+
     pub(crate) async fn merge_conversations(
         &self,
         conversations: Vec<Conversation>,
@@ -922,6 +952,35 @@ impl ClientStore {
         let result = log_t.set(&log.topic_id, &log.id, Some(&log)).await;
         self.invalidate_recent_chat_logs(&log.topic_id);
         result
+    }
+
+    pub(super) async fn save_updated_chat_log(&self, req: &ChatRequest) -> Result<()> {
+        if req.chat_id.is_empty() || req.seq <= 0 {
+            return Ok(());
+        }
+
+        let log_t = self.message_storage.table::<ChatLog>().await?;
+        let topic_id = &req.topic_id;
+        let chat_id = &req.chat_id;
+
+        match log_t.get(topic_id, chat_id).await {
+            Some(mut log) => {
+                if let Some(content) = req.content.as_ref() {
+                    log.content = content.clone();
+                }
+                if !req.created_at.is_empty() {
+                    log.created_at = req.created_at.clone();
+                }
+                if !req.attendee.is_empty() {
+                    log.sender_id = req.attendee.clone();
+                }
+                log.seq = req.seq;
+                log_t.set(topic_id, chat_id, Some(&log)).await?;
+                self.invalidate_recent_chat_logs(topic_id);
+                Ok(())
+            }
+            None => Ok(()),
+        }
     }
 
     pub(crate) async fn save_chat_logs(

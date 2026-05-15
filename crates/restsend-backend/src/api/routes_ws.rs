@@ -514,28 +514,44 @@ async fn handle_ws_envelope(
             };
 
             match send_chat_message(state, user_id, message).await {
-                Ok((effective_form, topic_id, resp)) => {
+                Ok((effective_form, topic_id, resp, updated_log)) => {
                     let created_at = effective_form.created_at.clone().unwrap_or_default();
-                    let event_payload = serde_json::to_string(&serde_json::json!({
-                        "type": "chat",
-                        "topicId": topic_id,
-                        "seq": resp.seq,
-                        "chatId": resp.chat_id,
-                        "attendee": user_id,
-                        "createdAt": created_at,
-                        "content": effective_form.content.clone().or_else(|| {
-                            if effective_form.message.is_empty() {
-                                None
-                            } else {
-                                Some(crate::Content {
-                                    content_type: if effective_form.r#type.is_empty() { "chat".to_string() } else { effective_form.r#type.clone() },
-                                    text: effective_form.message.clone(),
-                                    ..crate::Content::default()
-                                })
-                            }
+                    let event_payload = updated_log
+                        .as_ref()
+                        .map(|log| {
+                            serde_json::to_string(&serde_json::json!({
+                                "type": "chat.update",
+                                "topicId": log.topic_id,
+                                "seq": log.seq,
+                                "chatId": log.id,
+                                "attendee": log.sender_id,
+                                "createdAt": log.created_at,
+                                "content": log.content,
+                            }))
+                            .unwrap_or_default()
                         })
-                    }))
-                    .unwrap_or_default();
+                        .unwrap_or_else(|| {
+                            serde_json::to_string(&serde_json::json!({
+                                "type": "chat",
+                                "topicId": topic_id,
+                                "seq": resp.seq,
+                                "chatId": resp.chat_id,
+                                "attendee": user_id,
+                                "createdAt": created_at,
+                                "content": effective_form.content.clone().or_else(|| {
+                                    if effective_form.message.is_empty() {
+                                        None
+                                    } else {
+                                        Some(crate::Content {
+                                            content_type: if effective_form.r#type.is_empty() { "chat".to_string() } else { effective_form.r#type.clone() },
+                                            text: effective_form.message.clone(),
+                                            ..crate::Content::default()
+                                        })
+                                    }
+                                })
+                            }))
+                            .unwrap_or_default()
+                        });
                     crate::api::push::broadcast_to_user(state, user_id, &event_payload).await;
                     if let Ok(members) = state.topic_service.list_members(&resp.topic_id).await {
                         for member in members {

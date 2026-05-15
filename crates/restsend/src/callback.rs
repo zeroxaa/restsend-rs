@@ -47,6 +47,7 @@ pub trait RsCallback: Send + Sync {
     fn on_new_message(&self, topic_id: String, message: ChatRequest) -> ChatRequestStatus {
         ChatRequestStatus::default()
     }
+    fn on_message_updated(&self, topic_id: String, message: ChatRequest) {}
     fn on_topic_read(&self, topic_id: String, message: ChatRequest) {}
     fn on_conversations_updated(&self, conversations: Vec<Conversation>, total: Option<i64>) {}
     fn on_conversation_removed(&self, conversation_id: String) {}

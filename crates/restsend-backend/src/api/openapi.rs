@@ -579,20 +579,44 @@ pub async fn topic_send_message(
             &topic_id,
             &sender_id,
             &form.message,
-            crate::services::SendOptions { is_admin: auth.is_super_openapi },
+            crate::services::SendOptions {
+                is_admin: auth.is_super_openapi,
+            },
         )
         .await
         .map_err(map_domain_error)?;
-
-    fanout_topic_message(&state, &topic_id, &resp, &form.message).await;
-    state.event_bus.publish(BackendEvent::Chat(ChatEvent {
-        topic_id: topic_id.clone(),
-        sender_id,
-        chat_id: resp.chat_id.clone(),
-        seq: resp.seq,
-        created_at: form.message.created_at.clone().unwrap_or_else(now),
-        content: form.message.content.clone(),
-    }));
+    if crate::api::chat::is_update_extra_form(&form.message) {
+        let updated_log = state
+            .chat_service
+            .get_topic_log(&topic_id, &resp.chat_id)
+            .await
+            .map_err(map_domain_error)?;
+        crate::api::chat::update_topic_conversations_for_message_update(
+            &state,
+            &topic_id,
+            &updated_log,
+        )
+        .await;
+        fanout_topic_message_update(&state, &updated_log).await;
+        state.event_bus.publish(BackendEvent::ChatUpdate(ChatEvent {
+            topic_id: topic_id.clone(),
+            sender_id: updated_log.sender_id.clone(),
+            chat_id: updated_log.id.clone(),
+            seq: updated_log.seq,
+            created_at: updated_log.created_at.clone(),
+            content: Some(updated_log.content.clone()),
+        }));
+    } else {
+        fanout_topic_message(&state, &topic_id, &resp, &form.message).await;
+        state.event_bus.publish(BackendEvent::Chat(ChatEvent {
+            topic_id: topic_id.clone(),
+            sender_id,
+            chat_id: resp.chat_id.clone(),
+            seq: resp.seq,
+            created_at: form.message.created_at.clone().unwrap_or_else(now),
+            content: form.message.content.clone(),
+        }));
+    }
     Ok(Json(resp))
 }
 
@@ -616,20 +640,44 @@ pub async fn topic_send_message_with_format(
             &topic_id,
             &form.sender_id,
             &message,
-            crate::services::SendOptions { is_admin: auth.is_super_openapi },
+            crate::services::SendOptions {
+                is_admin: auth.is_super_openapi,
+            },
         )
         .await
         .map_err(map_domain_error)?;
-
-    fanout_topic_message(&state, &topic_id, &resp, &message).await;
-    state.event_bus.publish(BackendEvent::Chat(ChatEvent {
-        topic_id: topic_id.clone(),
-        sender_id: form.sender_id.clone(),
-        chat_id: resp.chat_id.clone(),
-        seq: resp.seq,
-        created_at: message.created_at.clone().unwrap_or_else(now),
-        content: message.content.clone(),
-    }));
+    if crate::api::chat::is_update_extra_form(&message) {
+        let updated_log = state
+            .chat_service
+            .get_topic_log(&topic_id, &resp.chat_id)
+            .await
+            .map_err(map_domain_error)?;
+        crate::api::chat::update_topic_conversations_for_message_update(
+            &state,
+            &topic_id,
+            &updated_log,
+        )
+        .await;
+        fanout_topic_message_update(&state, &updated_log).await;
+        state.event_bus.publish(BackendEvent::ChatUpdate(ChatEvent {
+            topic_id: topic_id.clone(),
+            sender_id: updated_log.sender_id.clone(),
+            chat_id: updated_log.id.clone(),
+            seq: updated_log.seq,
+            created_at: updated_log.created_at.clone(),
+            content: Some(updated_log.content.clone()),
+        }));
+    } else {
+        fanout_topic_message(&state, &topic_id, &resp, &message).await;
+        state.event_bus.publish(BackendEvent::Chat(ChatEvent {
+            topic_id: topic_id.clone(),
+            sender_id: form.sender_id.clone(),
+            chat_id: resp.chat_id.clone(),
+            seq: resp.seq,
+            created_at: message.created_at.clone().unwrap_or_else(now),
+            content: message.content.clone(),
+        }));
+    }
     Ok(Json(
         serde_json::to_value(resp).unwrap_or_else(|_| json!({})),
     ))
@@ -1598,6 +1646,27 @@ async fn fanout_topic_message(
         }
     } else {
         crate::api::push::broadcast_to_user(state, &resp.sender_id, &payload).await;
+    }
+}
+
+async fn fanout_topic_message_update(state: &AppState, log: &crate::ChatLog) {
+    let payload = serde_json::to_string(&serde_json::json!({
+        "type": "chat.update",
+        "chatId": log.id,
+        "topicId": log.topic_id,
+        "seq": log.seq,
+        "attendee": log.sender_id,
+        "content": log.content,
+        "createdAt": log.created_at,
+    }))
+    .unwrap_or_default();
+
+    if let Ok(members) = state.topic_service.list_members(&log.topic_id).await {
+        for user_id in members {
+            crate::api::push::broadcast_to_user(state, &user_id, &payload).await;
+        }
+    } else {
+        crate::api::push::broadcast_to_user(state, &log.sender_id, &payload).await;
     }
 }
 

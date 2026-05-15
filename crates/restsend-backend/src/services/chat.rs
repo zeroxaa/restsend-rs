@@ -39,7 +39,8 @@ impl ChatService {
         sender_id: &str,
         form: &OpenApiChatMessageForm,
     ) -> DomainResult<OpenApiSendMessageResponse> {
-        self.send_to_topic_with(topic_id, sender_id, form, SendOptions::default()).await
+        self.send_to_topic_with(topic_id, sender_id, form, SendOptions::default())
+            .await
     }
 
     /// Same as `send_to_topic` but with explicit caller-context options.
@@ -65,7 +66,8 @@ impl ChatService {
         {
             Some("recall") => self.recall_in_topic(topic_id, sender_id, form).await,
             Some("update.extra") => {
-                self.update_extra_in_topic(topic_id, sender_id, form, &options).await
+                self.update_extra_in_topic(topic_id, sender_id, form, &options)
+                    .await
             }
             _ => {
                 self.send_internal(Some(topic_id.to_string()), sender_id, None, form)
@@ -180,6 +182,9 @@ impl ChatService {
             }
         }
 
+        let target_id = target.id.clone();
+        let target_seq = target.seq;
+        let target_sender_id = target.sender_id.clone();
         let mut target_active = target.into_active_model();
         target_active.content_json = sea_orm::ActiveValue::Set(
             serde_json::to_string(&updated_content)
@@ -187,8 +192,30 @@ impl ChatService {
         );
         target_active.update(&self.db).await?;
 
-        self.send_internal(Some(topic_id.to_string()), sender_id, None, form)
-            .await
+        Ok(OpenApiSendMessageResponse {
+            sender_id: target_sender_id,
+            topic_id: topic_id.to_string(),
+            attendee_id: String::new(),
+            chat_id: target_id,
+            code: 200,
+            message: String::new(),
+            seq: target_seq,
+            usage: 0,
+        })
+    }
+
+    pub async fn get_topic_log(
+        &self,
+        topic_id: &str,
+        chat_id: &str,
+    ) -> DomainResult<crate::ChatLog> {
+        let row = chat_log::Entity::find()
+            .filter(chat_log::Column::TopicId.eq(topic_id.to_string()))
+            .filter(chat_log::Column::Id.eq(chat_id.to_string()))
+            .one(&self.db)
+            .await?
+            .ok_or(DomainError::NotFound)?;
+        Ok(row.into())
     }
 
     pub async fn send_to_user(

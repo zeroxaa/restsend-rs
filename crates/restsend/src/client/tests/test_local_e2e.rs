@@ -691,6 +691,11 @@ async fn test_sdk_local_backend_e2e_update_extra_flow() {
     let synced = get_chat_logs_desc(&endpoint, &info_a.token, &topic_id, None, 10)
         .await
         .expect("sync after update extra");
+    assert_eq!(synced.items.len(), 1);
+    assert!(synced
+        .items
+        .iter()
+        .all(|item| item.content.content_type != "update.extra"));
     let updated = synced
         .items
         .iter()

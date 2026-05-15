@@ -101,6 +101,30 @@ impl ClientStore {
                 }
                 vec![]
             }
+            ChatRequestType::ChatUpdate => {
+                if let Err(e) = self.save_updated_chat_log(&req).await {
+                    warn!(
+                        "save_updated_chat_log failed, chat_id:{} topic_id:{} err:{}",
+                        req.chat_id, req.topic_id, e
+                    );
+                    return vec![ChatRequest::new_response(&req, 200)];
+                }
+
+                callback
+                    .read()
+                    .unwrap()
+                    .as_ref()
+                    .map(|cb| cb.on_message_updated(req.topic_id.clone(), req.clone()));
+
+                if let Some(conversation) = self.merge_conversation_from_message_update(&req).await
+                {
+                    if let Some(cb) = callback.read().unwrap().as_ref() {
+                        cb.on_conversations_updated(vec![conversation], None);
+                    }
+                }
+
+                vec![ChatRequest::new_response(&req, 200)]
+            }
             ChatRequestType::Chat => {
                 match req.attendee_profile.as_ref() {
                     Some(profile) => {

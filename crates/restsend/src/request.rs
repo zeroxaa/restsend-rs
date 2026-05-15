@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, PartialEq)]
 pub enum ChatRequestType {
     Chat,
+    ChatUpdate,
     Typing,
     Read,
     Response,
@@ -22,6 +23,7 @@ impl From<&String> for ChatRequestType {
     fn from(value: &String) -> Self {
         match value.as_str() {
             "chat" => ChatRequestType::Chat,
+            "chat.update" => ChatRequestType::ChatUpdate,
             "typing" => ChatRequestType::Typing,
             "read" => ChatRequestType::Read,
             "resp" => ChatRequestType::Response,
@@ -38,6 +40,7 @@ impl From<ChatRequestType> for String {
     fn from(value: ChatRequestType) -> Self {
         match value {
             ChatRequestType::Chat => "chat",
+            ChatRequestType::ChatUpdate => "chat.update",
             ChatRequestType::Typing => "typing",
             ChatRequestType::Read => "read",
             ChatRequestType::Response => "resp",
